@@ -1,7 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
 
 import { cn } from "../../lib/cn";
-import { Button } from "../../components/ui";
 import type { AnalysisPlan, ChartSpec, ResultEnvelope } from "./api";
 
 /** The four stages the engine reports through `stage_start` (Plan 06 §5). */
@@ -30,7 +29,7 @@ export function StageIndicator({ stage, status }: { stage: string | null; status
               className={cn(
                 "inline-block h-2.5 w-2.5 rounded-full",
                 done && "bg-success",
-                active && "animate-pulse bg-primary",
+                active && "motion-safe:animate-pulse bg-accent",
                 failed && "bg-danger",
                 !done && !active && !failed && "bg-border",
               )}
@@ -200,6 +199,20 @@ function renderChart(chart: ChartSpec, points: Point[]): ReactNode {
     <>
       <line x1={PADDING} y1={CHART_HEIGHT - PADDING} x2={CHART_WIDTH - PADDING} y2={CHART_HEIGHT - PADDING} stroke="currentColor" className="text-border" />
       <line x1={PADDING} y1={PADDING} x2={PADDING} y2={CHART_HEIGHT - PADDING} stroke="currentColor" className="text-border" />
+      {[0.25, 0.5, 0.75, 1].map((step) => {
+        const y = CHART_HEIGHT - PADDING - step * (CHART_HEIGHT - PADDING * 2);
+        return (
+          <line
+            key={step}
+            x1={PADDING}
+            y1={y}
+            x2={CHART_WIDTH - PADDING}
+            y2={y}
+            stroke="currentColor"
+            className="text-rule"
+          />
+        );
+      })}
     </>
   );
 
@@ -208,7 +221,7 @@ function renderChart(chart: ChartSpec, points: Point[]): ReactNode {
       <svg viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`} className="h-auto w-full text-foreground" role="img" aria-label={chart.title}>
         {axis}
         {points.map((point, index) => (
-          <circle key={index} cx={sx(point.x)} cy={sy(point.y)} r={3} className="fill-primary" />
+          <circle key={index} cx={sx(point.x)} cy={sy(point.y)} r={3} className="fill-chart-1" />
         ))}
       </svg>
     );
@@ -219,7 +232,7 @@ function renderChart(chart: ChartSpec, points: Point[]): ReactNode {
     return (
       <svg viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`} className="h-auto w-full text-foreground" role="img" aria-label={chart.title}>
         {axis}
-        <path d={path} fill="none" strokeWidth={2} className="stroke-primary" />
+        <path d={path} fill="none" strokeWidth={2} className="stroke-chart-1" />
       </svg>
     );
   }
@@ -239,7 +252,7 @@ function renderChart(chart: ChartSpec, points: Point[]): ReactNode {
             y={top}
             width={band * 0.7}
             height={Math.max(1, bottom - top)}
-            className="fill-primary"
+            className="fill-chart-1"
           >
             <title>{`${point.label}: ${point.y}`}</title>
           </rect>
@@ -264,17 +277,42 @@ function PieChart({ points }: { points: Point[] }) {
     const y1 = center + radius * Math.sin(start);
     const x2 = center + radius * Math.cos(end);
     const y2 = center + radius * Math.sin(end);
-    const hue = (index * 360) / Math.max(1, points.length);
-    return { path: `M${center},${center} L${x1},${y1} A${radius},${radius} 0 ${large} 1 ${x2},${y2} Z`, hue, point };
+    const opacity = Math.max(0.35, 1 - index * 0.18);
+    return { path: `M${center},${center} L${x1},${y1} A${radius},${radius} 0 ${large} 1 ${x2},${y2} Z`, opacity, point };
   });
   return (
-    <svg viewBox="0 0 180 180" className="h-44 w-44" role="img" aria-label="Diagram lingkaran">
+    <svg viewBox="0 0 180 180" className="h-44 w-44 text-chart-1" role="img" aria-label="Diagram lingkaran">
       {slices.map((slice, index) => (
-        <path key={index} d={slice.path} fill={`hsl(${slice.hue} 70% 55%)`}>
+        <path key={index} d={slice.path} fill="currentColor" fillOpacity={slice.opacity}>
           <title>{`${slice.point.label}: ${slice.point.y}`}</title>
         </path>
       ))}
     </svg>
+  );
+}
+
+/** Signature element: the three-step trail that lets a reader check where an answer came from. */
+export function EvidenceTrail({ plan, result, grounded }: { plan?: AnalysisPlan; result?: ResultEnvelope; grounded?: boolean }) {
+  const steps = [
+    { label: "Rencana", value: plan ? <span className="font-mono text-accent-ink">{plan.tool}</span> : "—" },
+    { label: "Hasil", value: result ? `${result.row_count.toLocaleString("id-ID")} baris` : "—" },
+    {
+      label: "Grounding",
+      value:
+        grounded === undefined ? "—" : grounded ? "Terverifikasi" : "Perlu dicek",
+    },
+  ];
+  return (
+    <ol className="grid grid-cols-3 divide-x divide-rule overflow-hidden rounded-[var(--radius-card)] border border-rule bg-raised text-xs">
+      {steps.map((step) => (
+        <li key={step.label} className="px-3 py-2">
+          <span className="block text-muted-foreground">{step.label}</span>
+          <span className={cn("mt-0.5 block truncate", step.label === "Grounding" && grounded === false ? "text-warning" : "text-foreground")}>
+            {step.value}
+          </span>
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -290,36 +328,27 @@ export type ChatMessage = {
   streaming?: boolean;
 };
 
-/** One conversation turn. Assistant turns may carry plan, chart, and evidence. */
+/** One conversation turn. Assistant turns carry the answer, its trail, chart, and evidence. */
 export function MessageItem({ message }: { message: ChatMessage }) {
-  const isUser = message.role === "user";
-  return (
-    <div className={cn("flex", isUser ? "justify-end" : "justify-start")}>
-      <div className={cn("max-w-[42rem] space-y-2", isUser ? "items-end" : "items-start")}>
-        <div
-          className={cn(
-            "rounded-lg border px-4 py-3 text-sm",
-            isUser ? "border-primary bg-primary text-primary-foreground" : "border-border bg-surface-raised text-foreground",
-          )}
-        >
+  if (message.role === "user") {
+    return (
+      <div className="flex justify-end">
+        <div className="max-w-[34rem] rounded-[var(--radius-card)] bg-raised px-4 py-3 text-sm text-foreground">
           <p className="whitespace-pre-wrap break-words">{message.content}</p>
         </div>
-        {!isUser && message.plan && <PlanPanel plan={message.plan} repairAttempts={message.repairAttempts} />}
-        {!isUser && message.chart && message.result && <ChartCard chart={message.chart} result={message.result} />}
-        {!isUser && message.result && <EvidenceViewer result={message.result} />}
-        {!isUser && message.result && (
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" disabled title="Tersedia pada plan dashboard">
-              Simpan ke Dashboard
-            </Button>
-            {message.grounded === false && (
-              <span className="text-xs text-muted-foreground">
-                Ringkasan tidak lolos pemeriksaan angka; lihat bukti data.
-              </span>
-            )}
-          </div>
-        )}
       </div>
-    </div>
+    );
+  }
+
+  return (
+    <article className="max-w-[46rem] space-y-3">
+      <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed text-foreground">{message.content}</p>
+      {(message.plan || message.result) && (
+        <EvidenceTrail plan={message.plan} result={message.result} grounded={message.grounded} />
+      )}
+      {message.chart && message.result && <ChartCard chart={message.chart} result={message.result} />}
+      {message.result && <EvidenceViewer result={message.result} />}
+      {message.plan && <PlanPanel plan={message.plan} repairAttempts={message.repairAttempts} />}
+    </article>
   );
 }

@@ -66,6 +66,7 @@ Pendekatan yang digunakan adalah **Phase-Based & Domain-Driven Modular Developme
 | 09 | [`09-e2e-testing-production-readiness.md`](09-e2e-testing-production-readiness.md) | E2E journeys (Mailpit + fake LLM), benchmark dataset, deployment checklist | P1 | Planned | Plan 01-08 |
 | 10 | [`10-job-queue-wakeup-signal.md`](10-job-queue-wakeup-signal.md) | Redis wake-up signal for the PostgreSQL job worker (fail-open, additive to Plan 04) | P2 | Planned | Plan 02, Plan 04 |
 | 11 | [`11-dataset-management-hardening.md`](11-dataset-management-hardening.md) | Plan 04 debt: stale-job reaper, profile timeout, upload/concurrency tests, dataset rename/delete/purge, reprocess, list pagination, public config | P1 | Planned | Plan 04, Plan 10 |
+| 12 | [`12-app-ui-redesign.md`](12-app-ui-redesign.md) | Post-login app shell, `framed-sheet` design tokens, IBM Plex type, KPI/table primitives, evidence trail, six screen blueprints | P1 | Planned | Plan 03, Plan 05, Plan 06, Plan 11 |
 
 ---
 

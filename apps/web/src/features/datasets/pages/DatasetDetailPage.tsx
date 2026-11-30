@@ -2,11 +2,12 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
-import { Button, Card, FormError } from "../../../components/ui";
+import { Button, Card, FormError, KpiStrip } from "../../../components/ui";
 import { ApiError } from "../../../lib/api";
+import { formatNumber } from "../../../lib/format";
 import { analysisApi } from "../../analysis/api";
 import { datasetsApi } from "../api";
-import { QualityScoreCard, StatusBadge } from "../components";
+import { StatusBadge } from "../components";
 
 /** Dataset detail with live status polling (/app/:workspaceId/datasets/:datasetId). */
 export function DatasetDetailPage() {
@@ -73,74 +74,74 @@ export function DatasetDetailPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold">{data.name}</h1>
-        <StatusBadge status={data.status} />
-        <span className="rounded-full border border-border px-2 py-0.5 text-xs font-medium text-muted-foreground">
-          v{version.version_no}
-        </span>
-        <span className="text-sm text-muted-foreground">{data.file_format.toUpperCase()}</span>
-        <Button
-          variant="ghost"
-          className="ml-auto"
-          disabled={busy || reprocess.isPending}
-          onClick={() => {
-            setActionError(null);
-            reprocess.mutate();
-          }}
-        >
-          {reprocess.isPending ? "Memproses..." : "Proses ulang"}
-        </Button>
-        <Link
-          to={`/app/${workspaceId}/datasets/${datasetId}/explorer`}
-          className="text-sm font-medium text-primary hover:underline"
-        >
-          Data Explorer
-        </Link>
-        {data.status === "ready" && (
-          <Button
-            variant="ghost"
-            disabled={startAnalysis.isPending}
-            onClick={() => {
-              setActionError(null);
-              startAnalysis.mutate();
-            }}
-          >
-            {startAnalysis.isPending ? "Membuka..." : "Analisis AI"}
-          </Button>
-        )}
-        <Link
-          to={`/app/${workspaceId}/datasets`}
-          className="text-sm font-medium text-primary hover:underline"
-        >
-          Semua dataset
-        </Link>
+      <div>
+        <p className="text-xs text-muted-foreground">
+          <Link to={`/app/${workspaceId}/datasets`} className="hover:underline">
+            Dataset
+          </Link>
+          <span aria-hidden="true"> / </span>
+          {data.name}
+        </p>
+        <div className="mt-1 flex flex-wrap items-center gap-3">
+          <h1 className="text-[22px] font-semibold leading-tight">{data.name}</h1>
+          <StatusBadge status={data.status} />
+          <span className="rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground">{data.file_format.toUpperCase()}</span>
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <Button
+              variant="secondary"
+              disabled={busy || reprocess.isPending}
+              onClick={() => {
+                setActionError(null);
+                reprocess.mutate();
+              }}
+            >
+              {reprocess.isPending ? "Memproses..." : "Proses ulang"}
+            </Button>
+            <Link
+              to={`/app/${workspaceId}/datasets/${datasetId}/explorer`}
+              className="inline-flex min-h-8 items-center rounded-[var(--radius-control)] border border-control px-3 text-sm font-medium text-foreground hover:bg-raised"
+            >
+              Explorer
+            </Link>
+            {data.status === "ready" && (
+              <Button
+                disabled={startAnalysis.isPending}
+                onClick={() => {
+                  setActionError(null);
+                  startAnalysis.mutate();
+                }}
+              >
+                {startAnalysis.isPending ? "Membuka..." : "Analisis AI"}
+              </Button>
+            )}
+          </div>
+        </div>
       </div>
 
       {actionError && <FormError>{actionError}</FormError>}
 
       {data.status === "failed" && version.error && (
         <Card className="border-danger">
-          <h2 className="text-lg font-semibold text-danger">Pemrosesan gagal</h2>
+          <h2 className="text-base font-semibold text-danger">Pemrosesan gagal</h2>
           <p className="mt-1 text-sm text-muted-foreground">{version.error.message}</p>
           <p className="mt-1 text-xs text-muted-foreground">Kode: {version.error.code}</p>
         </Card>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <QualityScoreCard score={data.quality_score} />
-        <Card>
-          <p className="text-sm text-muted-foreground">Baris</p>
-          <p className="mt-1 text-3xl font-semibold text-foreground">{version.row_count ?? "—"}</p>
-        </Card>
-        <Card>
-          <p className="text-sm text-muted-foreground">Kolom</p>
-          <p className="mt-1 text-3xl font-semibold text-foreground">{version.column_count ?? "—"}</p>
-        </Card>
-      </div>
+      <KpiStrip
+        items={[
+          { label: "Baris", value: formatNumber(version.row_count) },
+          { label: "Kolom", value: formatNumber(version.column_count) },
+          {
+            label: "Skor kualitas",
+            value: typeof data.quality_score === "number" ? Math.round(data.quality_score) : "—",
+            unit: typeof data.quality_score === "number" ? "/ 100" : undefined,
+          },
+        ]}
+      />
 
       <Card>
-        <h2 className="text-lg font-semibold">Detail berkas</h2>
+        <h2 className="text-base font-semibold">Detail berkas</h2>
         <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
           <Detail label="Nama berkas asli" value={data.original_filename} />
           <Detail label="Versi" value={`v${version.version_no}`} />
