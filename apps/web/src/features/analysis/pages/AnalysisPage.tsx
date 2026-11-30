@@ -4,6 +4,7 @@ import { Link, useParams } from "react-router-dom";
 
 import { Button, Card, FormError } from "../../../components/ui";
 import { ApiError } from "../../../lib/api";
+import { SaveFindingModal } from "../../dashboards/components/SaveFindingModal";
 import { analysisApi, type AnalysisEvent, type AnalysisPlan } from "../api";
 import { MessageItem, StageIndicator, type ChatMessage, type RunStatus } from "../components";
 
@@ -16,6 +17,7 @@ export function AnalysisPage() {
   const [status, setStatus] = useState<RunStatus>("idle");
   const [streamText, setStreamText] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState<ChatMessage | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const seeded = useRef(false);
 
@@ -137,7 +139,7 @@ export function AnalysisPage() {
           </Card>
         )}
         {turns.map((message) => (
-          <MessageItem key={message.id} message={message} />
+          <MessageItem key={message.id} message={message} onSave={setSaving} />
         ))}
         {status === "running" && streamText && (
           <div aria-live="polite">
@@ -171,6 +173,20 @@ export function AnalysisPage() {
           {status === "running" ? "..." : "Kirim"}
         </Button>
       </form>
+
+      {saving && saving.chart && saving.result && (
+        <SaveFindingModal
+          open
+          onOpenChange={(open) => {
+            if (!open) setSaving(null);
+          }}
+          workspaceId={workspaceId}
+          title={saving.chart.title || data?.title || "Temuan analisis"}
+          querySpec={{ dataset_id: data?.dataset_id ?? "", ...(saving.plan ?? {}) }}
+          chartDocument={{ chart_spec: saving.chart, result: saving.result }}
+          widgetType={saving.chart.kind}
+        />
+      )}
     </div>
   );
 }
