@@ -25,6 +25,7 @@ apps/web/dist/
 # Tooling / generated
 graphify-out/
 .graphify-out/
+.taste-skill/
 .DS_Store
 
 # Documentation (excluded from published repository by request)

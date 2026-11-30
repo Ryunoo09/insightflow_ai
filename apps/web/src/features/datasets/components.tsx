@@ -1,7 +1,7 @@
 import { useRef, useState, type DragEvent } from "react";
 
 import { cn } from "../../lib/cn";
-import { Button } from "../../components/ui";
+import { Button, StatusPill } from "../../components/ui";
 
 const STATUS_LABEL: Record<string, string> = {
   queued: "Menunggu",
@@ -10,42 +10,21 @@ const STATUS_LABEL: Record<string, string> = {
   failed: "Gagal",
 };
 
-const STATUS_STYLE: Record<string, string> = {
-  queued: "border-border text-muted-foreground",
-  processing: "border-info text-info",
-  ready: "border-success text-success",
-  failed: "border-danger text-danger",
+const STATUS_TONE: Record<string, "neutral" | "warning" | "positive" | "negative"> = {
+  queued: "neutral",
+  processing: "warning",
+  ready: "positive",
+  failed: "negative",
 };
 
 export function StatusBadge({ status }: { status: string }) {
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium",
-        STATUS_STYLE[status] ?? STATUS_STYLE.queued,
-      )}
-    >
-      {STATUS_LABEL[status] ?? status}
-    </span>
-  );
+  return <StatusPill tone={STATUS_TONE[status] ?? "neutral"}>{STATUS_LABEL[status] ?? status}</StatusPill>;
 }
 
 export function ProgressBar({ percent }: { percent: number }) {
   return (
-    <div className="h-2 w-full overflow-hidden rounded-full bg-surface" role="progressbar" aria-valuenow={percent}>
-      <div className="h-full bg-primary transition-all" style={{ width: `${percent}%` }} />
-    </div>
-  );
-}
-
-export function QualityScoreCard({ score }: { score: number | undefined }) {
-  return (
-    <div className="rounded-lg border border-border bg-surface-raised p-4">
-      <p className="text-sm text-muted-foreground">Skor kualitas</p>
-      <p className="mt-1 text-3xl font-semibold text-foreground">
-        {score === undefined ? "—" : Math.round(score)}
-        <span className="text-base text-muted-foreground"> / 100</span>
-      </p>
+    <div className="h-2 w-full overflow-hidden rounded-full bg-raised" role="progressbar" aria-valuenow={percent}>
+      <div className="h-full bg-primary-fill" style={{ width: `${percent}%` }} />
     </div>
   );
 }

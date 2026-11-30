@@ -1,9 +1,13 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { MoreHorizontal } from "lucide-react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
-import { Button, Card, FieldLabel, FormError, Input } from "../../../components/ui";
+import { Button, EmptyBlock, FieldLabel, FormError, Input } from "../../../components/ui";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "../../../components/shadcn/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../../../components/shadcn/dropdown-menu";
 import { ApiError } from "../../../lib/api";
+import { formatNumber, formatRelativeTime } from "../../../lib/format";
 import type { Dataset } from "../api";
 import { datasetsApi } from "../api";
 import { StatusBadge } from "../components";
@@ -23,7 +27,7 @@ const SORT_OPTIONS: { value: string; label: string; sort: string; order: "asc" |
   { value: "created_at:desc", label: "Terlama", sort: "created_at", order: "asc" },
 ];
 
-type Dialog = { kind: "rename" | "delete" | "reprocess"; dataset: Dataset } | null;
+type DatasetAction = { kind: "rename" | "delete" | "reprocess"; dataset: Dataset } | null;
 
 /** Server-side dataset list with rename/reprocess/delete actions. */
 export function DatasetsPage() {
@@ -38,7 +42,7 @@ export function DatasetsPage() {
   const sort = searchParams.get("sort") ?? "updated_at";
   const order = searchParams.get("order") === "asc" ? "asc" : "desc";
 
-  const [dialog, setDialog] = useState<Dialog>(null);
+  const [dialog, setDialog] = useState<DatasetAction>(null);
   const [term, setTerm] = useState(q);
 
   // Keep the box in sync when the URL changes (back/forward).
@@ -78,137 +82,184 @@ export function DatasetsPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Dataset</h1>
-        <div className="flex items-center gap-4">
-          <Link
-            to={`/app/${workspaceId}/overview`}
-            className="text-sm font-medium text-primary hover:underline"
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-[22px] font-semibold leading-tight">Dataset</h1>
+        <Button onClick={() => navigate(`/app/${workspaceId}/datasets/new`)}>Unggah dataset</Button>
+      </div>
+
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="min-w-64 flex-1">
+          <FieldLabel htmlFor="dataset-search">Cari nama</FieldLabel>
+          <Input
+            id="dataset-search"
+            placeholder="Cari dataset..."
+            value={term}
+            onChange={(event) => setTerm(event.target.value)}
+          />
+        </div>
+        <div>
+          <FieldLabel htmlFor="dataset-status">Status</FieldLabel>
+          <select
+            id="dataset-status"
+            className="min-h-8 w-full rounded-[var(--radius-control)] border border-border bg-surface-raised px-3 text-sm text-foreground"
+            value={status}
+            onChange={(event) => setParams({ status: event.target.value })}
           >
-            Ikhtisar
-          </Link>
-          <Button onClick={() => navigate(`/app/${workspaceId}/datasets/new`)}>Unggah Dataset</Button>
+            {STATUS_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <FieldLabel htmlFor="dataset-sort">Urutkan</FieldLabel>
+          <select
+            id="dataset-sort"
+            className="min-h-8 w-full rounded-[var(--radius-control)] border border-border bg-surface-raised px-3 text-sm text-foreground"
+            value={sortValue}
+            onChange={(event) => {
+              const option = SORT_OPTIONS.find((item) => item.value === event.target.value);
+              if (option) setParams({ sort: option.sort, order: option.order });
+            }}
+          >
+            {SORT_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 
-      <Card>
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="min-w-56 flex-1">
-            <FieldLabel htmlFor="dataset-search">Cari nama</FieldLabel>
-            <Input
-              id="dataset-search"
-              placeholder="Cari dataset..."
-              value={term}
-              onChange={(event) => setTerm(event.target.value)}
-            />
-          </div>
-          <div>
-            <FieldLabel htmlFor="dataset-status">Status</FieldLabel>
-            <select
-              id="dataset-status"
-              className="min-h-10 w-full rounded-md border border-border bg-surface-raised px-3 text-sm text-foreground"
-              value={status}
-              onChange={(event) => setParams({ status: event.target.value })}
+      {meta && <p className="text-sm text-muted-foreground">{formatNumber(meta.total)} dataset</p>}
+
+      <div className="rounded-[var(--radius-card)] border border-border bg-surface-raised">
+        <table className="w-full border-collapse text-sm">
+          <thead>
+            <tr className="bg-active text-xs text-muted-strong">
+              <th scope="col" className="px-4 py-2 text-left font-normal">Nama</th>
+              <th scope="col" className="px-4 py-2 text-left font-normal">Status</th>
+              <th scope="col" className="num px-4 py-2 font-normal">Baris</th>
+              <th scope="col" className="num hidden px-4 py-2 font-normal md:table-cell">Kolom</th>
+              <th scope="col" className="hidden px-4 py-2 text-left font-normal md:table-cell">Format</th>
+              <th scope="col" className="hidden px-4 py-2 text-left font-normal md:table-cell">Diperbarui</th>
+              <th scope="col" className="px-4 py-2 text-right font-normal">Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            {isPending && (
+              <tr>
+                <td colSpan={7} className="px-4 py-6 text-sm text-muted-foreground">Memuat dataset...</td>
+              </tr>
+            )}
+            {isError && (
+              <tr>
+                <td colSpan={7} className="px-4 py-6 text-sm text-danger">Gagal memuat dataset.</td>
+              </tr>
+            )}
+            {!isPending && !isError && items.length === 0 && (
+              <tr>
+                <td colSpan={7} className="px-4 py-4">
+                  <EmptyBlock>
+                    {q || status ? "Tidak ada dataset yang cocok." : "Belum ada dataset."}{" "}
+                    <Link to={`/app/${workspaceId}/datasets/new`} className="ml-1 font-medium text-primary hover:underline">
+                      Unggah dataset pertama
+                    </Link>
+                  </EmptyBlock>
+                </td>
+              </tr>
+            )}
+            {items.map((dataset) => (
+              <tr key={dataset.id} className="h-12 border-t border-rule hover:bg-active">
+                <td className="px-4">
+                  <Link
+                    to={`/app/${workspaceId}/datasets/${dataset.id}`}
+                    className="font-medium text-foreground hover:underline"
+                  >
+                    {dataset.name}
+                  </Link>
+                </td>
+                <td className="px-4">
+                  <StatusBadge status={dataset.status} />
+                </td>
+                <td className="num px-4 text-muted-strong">{formatNumber(dataset.current_version.row_count)}</td>
+                <td className="num hidden px-4 text-muted-strong md:table-cell">{formatNumber(dataset.current_version.column_count)}</td>
+                <td className="hidden px-4 text-muted-strong md:table-cell">{dataset.file_format.toUpperCase()}</td>
+                <td className="hidden px-4 text-muted-strong md:table-cell">{formatRelativeTime(dataset.updated_at)}</td>
+                <td className="px-4">
+                  <div className="flex items-center justify-end gap-2">
+                    {dataset.status === "failed" && (
+                      <button
+                        type="button"
+                        className="text-sm font-medium text-primary hover:underline"
+                        onClick={() => setDialog({ kind: "reprocess", dataset })}
+                      >
+                        Proses ulang
+                      </button>
+                    )}
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <button
+                          type="button"
+                          aria-label={`Aksi untuk ${dataset.name}`}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-control)] text-muted-foreground hover:bg-raised hover:text-foreground"
+                        >
+                          <MoreHorizontal size={16} strokeWidth={1.5} aria-hidden="true" />
+                        </button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent>
+                        {[
+                          { kind: "rename" as const, label: "Ubah nama" },
+                          { kind: "reprocess" as const, label: "Proses ulang" },
+                          { kind: "delete" as const, label: "Hapus" },
+                        ].map((action) => (
+                          <DropdownMenuItem key={action.kind} onSelect={() => setDialog({ kind: action.kind, dataset })}>
+                            {action.label}
+                          </DropdownMenuItem>
+                        ))}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {meta && meta.total > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
+          <p>
+            {formatNumber((meta.page - 1) * meta.per_page + 1)}–
+            {formatNumber(Math.min(meta.page * meta.per_page, meta.total))} dari {formatNumber(meta.total)}
+          </p>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="secondary"
+              disabled={page <= 1}
+              onClick={() => setParams({ page: String(page - 1) }, false)}
             >
-              {STATUS_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <FieldLabel htmlFor="dataset-sort">Urutkan</FieldLabel>
-            <select
-              id="dataset-sort"
-              className="min-h-10 w-full rounded-md border border-border bg-surface-raised px-3 text-sm text-foreground"
-              value={sortValue}
-              onChange={(event) => {
-                const option = SORT_OPTIONS.find((item) => item.value === event.target.value);
-                if (option) setParams({ sort: option.sort, order: option.order });
-              }}
+              Sebelumnya
+            </Button>
+            <Button
+              variant="secondary"
+              disabled={page >= totalPages}
+              onClick={() => setParams({ page: String(page + 1) }, false)}
             >
-              {SORT_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
+              Berikutnya
+            </Button>
           </div>
         </div>
-
-        {isPending && <p className="mt-4 text-sm text-muted-foreground">Memuat dataset...</p>}
-        {isError && <p className="mt-4 text-sm text-danger">Gagal memuat dataset.</p>}
-        {!isPending && !isError && items.length === 0 && (
-          <p className="mt-4 text-sm text-muted-foreground">
-            {q || status ? "Tidak ada dataset yang cocok." : "Belum ada dataset. Unggah yang pertama."}
-          </p>
-        )}
-
-        {items.length > 0 && (
-          <ul className="mt-4 divide-y divide-border">
-            {items.map((dataset) => (
-              <li key={dataset.id} className="flex flex-wrap items-center gap-3 py-3">
-                <Link
-                  to={`/app/${workspaceId}/datasets/${dataset.id}`}
-                  className="font-medium text-foreground hover:underline"
-                >
-                  {dataset.name}
-                </Link>
-                <StatusBadge status={dataset.status} />
-                <span className="text-sm text-muted-foreground">
-                  {dataset.current_version.row_count ?? "—"} baris ·{" "}
-                  {dataset.current_version.column_count ?? "—"} kolom
-                </span>
-                <span className="text-sm text-muted-foreground">{dataset.file_format.toUpperCase()}</span>
-                <div className="ml-auto flex items-center gap-2">
-                  <Button variant="ghost" onClick={() => setDialog({ kind: "rename", dataset })}>
-                    Ubah nama
-                  </Button>
-                  <Button variant="ghost" onClick={() => setDialog({ kind: "reprocess", dataset })}>
-                    Proses ulang
-                  </Button>
-                  <Button variant="ghost" onClick={() => setDialog({ kind: "delete", dataset })}>
-                    Hapus
-                  </Button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-
-        {meta && meta.total > 0 && (
-          <div className="mt-4 flex items-center justify-between">
-            <p className="text-sm text-muted-foreground">
-              Halaman {meta.page} dari {totalPages} · {meta.total} dataset
-            </p>
-            <div className="flex items-center gap-2">
-              <Button
-                variant="ghost"
-                disabled={page <= 1}
-                onClick={() => setParams({ page: String(page - 1) }, false)}
-              >
-                Sebelumnya
-              </Button>
-              <Button
-                variant="ghost"
-                disabled={page >= totalPages}
-                onClick={() => setParams({ page: String(page + 1) }, false)}
-              >
-                Berikutnya
-              </Button>
-            </div>
-          </div>
-        )}
-      </Card>
+      )}
 
       {dialog && <DatasetDialog dialog={dialog} onClose={closeDialog} />}
     </div>
   );
 }
 
-function DatasetDialog({ dialog, onClose }: { dialog: NonNullable<Dialog>; onClose: () => void }) {
+function DatasetDialog({ dialog, onClose }: { dialog: NonNullable<DatasetAction>; onClose: () => void }) {
   const { workspaceId = "" } = useParams();
   const queryClient = useQueryClient();
   const [name, setName] = useState(dialog.dataset.name);
@@ -261,16 +312,11 @@ function DatasetDialog({ dialog, onClose }: { dialog: NonNullable<Dialog>; onClo
   const pending = rename.isPending || remove.isPending || reprocess.isPending;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-      role="dialog"
-      aria-modal="true"
-      onClick={onClose}
-    >
-      <div className="w-full max-w-md rounded-lg border border-border bg-surface-raised p-6" onClick={(event) => event.stopPropagation()}>
+    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent>
         {dialog.kind === "rename" && (
           <>
-            <h2 className="text-lg font-semibold">Ubah nama dataset</h2>
+            <DialogTitle>Ubah nama dataset</DialogTitle>
             <div className="mt-4 space-y-3">
               <div>
                 <FieldLabel htmlFor="rename-input">Nama baru</FieldLabel>
@@ -298,11 +344,11 @@ function DatasetDialog({ dialog, onClose }: { dialog: NonNullable<Dialog>; onClo
 
         {dialog.kind === "delete" && (
           <>
-            <h2 className="text-lg font-semibold">Hapus dataset</h2>
-            <p className="mt-2 text-sm text-muted-foreground">
+            <DialogTitle>Hapus dataset</DialogTitle>
+            <DialogDescription>
               Dataset <span className="text-foreground">{dialog.dataset.name}</span> akan dihapus beserta
               berkasnya setelah masa tenggang. Tindakan ini tidak bisa dibatalkan.
-            </p>
+            </DialogDescription>
             {error && <FormError>{error}</FormError>}
             <DialogActions
               pending={pending}
@@ -318,11 +364,11 @@ function DatasetDialog({ dialog, onClose }: { dialog: NonNullable<Dialog>; onClo
 
         {dialog.kind === "reprocess" && (
           <>
-            <h2 className="text-lg font-semibold">Proses ulang dataset</h2>
-            <p className="mt-2 text-sm text-muted-foreground">
+            <DialogTitle>Proses ulang dataset</DialogTitle>
+            <DialogDescription>
               Memproses ulang <span className="text-foreground">{dialog.dataset.name}</span> akan membuat versi
               baru dari berkas sumber yang sama. Versi lama tetap tersimpan.
-            </p>
+            </DialogDescription>
             {error && <FormError>{error}</FormError>}
             <DialogActions
               pending={pending}
@@ -335,8 +381,8 @@ function DatasetDialog({ dialog, onClose }: { dialog: NonNullable<Dialog>; onClo
             />
           </>
         )}
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -355,7 +401,7 @@ function DialogActions({
 }): ReactNode {
   return (
     <div className="mt-6 flex justify-end gap-2">
-      <Button variant="ghost" disabled={pending} onClick={onCancel}>
+      <Button variant="secondary" disabled={pending} onClick={onCancel}>
         Batal
       </Button>
       <Button disabled={pending || confirmDisabled} onClick={onConfirm}>

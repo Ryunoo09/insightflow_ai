@@ -10,6 +10,8 @@ import { DatasetDetailPage } from "./features/datasets/pages/DatasetDetailPage";
 import { DatasetExplorerPage } from "./features/datasets/pages/DatasetExplorerPage";
 import { DatasetNewPage } from "./features/datasets/pages/DatasetNewPage";
 import { DatasetsPage } from "./features/datasets/pages/DatasetsPage";
+import { DashboardDetailPage } from "./features/dashboards/pages/DashboardDetailPage";
+import { DashboardsPage } from "./features/dashboards/pages/DashboardsPage";
 import { AppShell } from "./features/workspaces/components/AppShell";
 import { AppPage } from "./features/workspaces/pages/AppPage";
 import { OverviewPage } from "./features/workspaces/pages/OverviewPage";
@@ -35,6 +37,8 @@ const router = createBrowserRouter([
       { path: ":workspaceId/datasets/:datasetId/explorer", element: <DatasetExplorerPage /> },
       { path: ":workspaceId/analysis", element: <AnalysisListPage /> },
       { path: ":workspaceId/analysis/:sessionId", element: <AnalysisPage /> },
+      { path: ":workspaceId/dashboards", element: <DashboardsPage /> },
+      { path: ":workspaceId/dashboards/:dashboardId", element: <DashboardDetailPage /> },
     ],
   },
   { path: "*", element: <Navigate to="/app" replace /> },

@@ -69,7 +69,7 @@ export function DatasetExplorerPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex-1">
-          <h1 className="text-2xl font-semibold">Data Explorer</h1>
+          <h1 className="text-[22px] font-semibold leading-tight">Data Explorer</h1>
           <Link
             to={`/app/${workspaceId}/datasets/${datasetId}`}
             className="text-sm font-medium text-primary hover:underline"
@@ -82,7 +82,7 @@ export function DatasetExplorerPage() {
             <FieldLabel htmlFor="explorer-version">Versi</FieldLabel>
             <select
               id="explorer-version"
-              className="min-h-10 w-full rounded-md border border-border bg-surface-raised px-3 text-sm text-foreground"
+              className="min-h-8 w-full rounded-[var(--radius-control)] border border-border bg-surface-raised px-3 text-sm text-foreground"
               value={String(selected)}
               onChange={(event) => {
                 const next = new URLSearchParams(searchParams);
@@ -102,7 +102,7 @@ export function DatasetExplorerPage() {
             </select>
           </div>
         )}
-        <div className="hidden min-w-56 md:block">
+        <div className="min-w-56 flex-1 md:max-w-xs">
           <FieldLabel htmlFor="explorer-search">Cari di semua kolom</FieldLabel>
           <Input
             id="explorer-search"

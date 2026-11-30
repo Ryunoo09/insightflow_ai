@@ -1,54 +1,54 @@
-import type {
-  ButtonHTMLAttributes,
-  InputHTMLAttributes,
-  ReactNode,
-} from "react";
+import type { ReactNode } from "react";
 
 import { cn } from "../lib/cn";
+import { Badge } from "./shadcn/badge";
+import { Button } from "./shadcn/button";
+import { Input } from "./shadcn/input";
+import { Label } from "./shadcn/label";
 
-type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: "primary" | "ghost";
-};
-
-const buttonBase =
-  "inline-flex min-h-10 items-center justify-center gap-2 rounded-md px-4 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60";
-
-const buttonVariants = {
-  primary: "bg-primary text-primary-foreground hover:opacity-90",
-  ghost: "border border-border bg-transparent text-foreground hover:bg-surface",
-};
-
-export function Button({ variant = "primary", className, type = "button", ...props }: ButtonProps) {
-  return <button type={type} className={cn(buttonBase, buttonVariants[variant], className)} {...props} />;
-}
-
-export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
-  return (
-    <input
-      className={cn(
-        "min-h-10 w-full rounded-md border border-border bg-surface-raised px-3 text-sm text-foreground",
-        "placeholder:text-muted-foreground disabled:opacity-60",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
+export { Badge, Button, Input };
 
 export function Card({ className, children }: { className?: string; children: ReactNode }) {
   return (
-    <section className={cn("rounded-lg border border-border bg-surface-raised p-6", className)}>
+    <section className={cn("rounded-[var(--radius-card)] border border-border bg-surface-raised p-5", className)}>
       {children}
     </section>
   );
 }
 
-export function Badge({ children }: { children: ReactNode }) {
+export function KpiStrip({ items }: { items: { label: string; value: ReactNode; unit?: string }[] }) {
   return (
-    <span className="inline-flex items-center rounded-full border border-border px-2 py-0.5 text-xs font-medium text-muted-foreground">
-      {children}
-    </span>
+    <dl className="grid divide-y divide-border overflow-hidden rounded-[var(--radius-card)] border border-border sm:grid-cols-[repeat(auto-fit,minmax(0,1fr))] sm:divide-x sm:divide-y-0">
+      {items.map((item) => (
+        <div key={item.label} className="p-5">
+          <dt className="text-xs text-muted-foreground">{item.label}</dt>
+          <dd className="num mt-1 text-[28px] leading-none text-foreground">
+            {item.value}
+            {item.unit && <span className="ml-1 text-sm text-muted-foreground">{item.unit}</span>}
+          </dd>
+        </div>
+      ))}
+    </dl>
   );
+}
+
+export function EmptyBlock({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex min-h-[38px] items-center justify-center rounded-[var(--radius-card)] border border-dashed border-control px-4 py-3 text-center text-sm text-muted-foreground">
+      {children}
+    </div>
+  );
+}
+
+const statusPillTone = {
+  positive: "positive",
+  negative: "negative",
+  warning: "warning",
+  neutral: "neutral",
+} as const;
+
+export function StatusPill({ tone = "neutral", children }: { tone?: keyof typeof statusPillTone; children: ReactNode }) {
+  return <Badge variant={statusPillTone[tone]}>{children}</Badge>;
 }
 
 export function FormError({ children, id }: { children: ReactNode; id?: string }) {
@@ -60,9 +60,5 @@ export function FormError({ children, id }: { children: ReactNode; id?: string }
 }
 
 export function FieldLabel({ htmlFor, children }: { htmlFor: string; children: ReactNode }) {
-  return (
-    <label htmlFor={htmlFor} className="mb-1 block text-sm font-medium text-foreground">
-      {children}
-    </label>
-  );
+  return <Label htmlFor={htmlFor}>{children}</Label>;
 }

@@ -9,8 +9,8 @@ import { datasetsApi, type ExplorerColumn, type ExplorerSort } from "./api";
 
 const BLOCK_SIZE = 100;
 
-// Column type indicators in the header (Plan 05 section 5).
-const TYPE_GLYPH: Record<string, string> = { number: "#", text: "Aa", date: "📅", boolean: "◑" };
+// Column type hints in the header (Plan 05 section 5). Text only: no emoji.
+const TYPE_GLYPH: Record<string, string> = { number: "#", text: "Aa", date: "Tgl", boolean: "Ya" };
 const TYPE_LABEL: Record<string, string> = { number: "angka", text: "teks", date: "tanggal", boolean: "boolean" };
 
 type Props = {

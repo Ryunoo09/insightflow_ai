@@ -1,11 +1,19 @@
 import { useQuery } from "@tanstack/react-query";
+import { Check, ChevronDown } from "lucide-react";
 
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "../../../components/shadcn/dropdown-menu";
+import { cn } from "../../../lib/cn";
 import { workspacesApi, type Workspace } from "../api";
 
 type Props = {
   value: string | null;
   onChange: (workspace: Workspace) => void;
-  /** Visible label text; null renders a screen-reader-only label (header use). */
+  /** Visible label text; null renders no label (sidebar use, trigger carries an aria-label). */
   label?: string | null;
 };
 
@@ -17,7 +25,7 @@ export function WorkspaceSelector({ value, onChange, label = "Ruang kerja" }: Pr
   });
 
   if (isPending) {
-    return <p className="text-sm text-muted-foreground">Memuat ruang kerja...</p>;
+    return <p className="text-sm text-muted-strong">Memuat ruang kerja...</p>;
   }
   if (isError) {
     return <p className="text-sm text-danger">Gagal memuat ruang kerja.</p>;
@@ -25,33 +33,42 @@ export function WorkspaceSelector({ value, onChange, label = "Ruang kerja" }: Pr
 
   const items = data?.data ?? [];
   if (items.length === 0) {
-    return <p className="text-sm text-muted-foreground">Belum ada ruang kerja.</p>;
+    return <p className="text-sm text-muted-strong">Belum ada ruang kerja.</p>;
   }
 
+  const current = items.find((ws) => ws.id === value);
+
   return (
-    <label className="block text-sm">
-      <span className={label === null ? "sr-only" : "mb-1 block font-medium text-foreground"}>
-        {label ?? "Ruang kerja"}
-      </span>
-      <select
-        className="min-h-10 w-full rounded-md border border-border bg-surface-raised px-3 text-sm text-foreground"
-        value={value ?? ""}
-        onChange={(e) => {
-          const picked = items.find((w) => w.id === e.target.value);
-          if (picked) onChange(picked);
-        }}
-      >
-        {value === null && (
-          <option value="" disabled>
-            Pilih ruang kerja
-          </option>
-        )}
-        {items.map((ws) => (
-          <option key={ws.id} value={ws.id}>
-            {ws.name} ({ws.role})
-          </option>
-        ))}
-      </select>
-    </label>
+    <div className="text-sm">
+      {label !== null && <span className="mb-1 block font-medium text-foreground">{label}</span>}
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          aria-label={label ?? "Ruang kerja"}
+          className="flex min-h-10 w-full items-center justify-between gap-2 rounded-md border border-control bg-surface px-3 text-left text-foreground hover:bg-raised"
+        >
+          <span className="truncate">{current ? `${current.name} (${current.role})` : "Pilih ruang kerja"}</span>
+          <ChevronDown size={16} strokeWidth={1.5} className="shrink-0 text-muted-strong" aria-hidden="true" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" className="w-[var(--radix-dropdown-menu-trigger-width)]">
+          {items.map((ws) => (
+            <DropdownMenuItem
+              key={ws.id}
+              onSelect={() => onChange(ws)}
+              className={cn("gap-2", ws.id === value && "text-accent")}
+            >
+              <Check
+                size={16}
+                strokeWidth={1.5}
+                aria-hidden="true"
+                className={cn("shrink-0", ws.id === value ? "opacity-100" : "opacity-0")}
+              />
+              <span className="truncate">
+                {ws.name} ({ws.role})
+              </span>
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
   );
 }

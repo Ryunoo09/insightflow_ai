@@ -4,6 +4,7 @@ import { Link, useParams } from "react-router-dom";
 
 import { Button, Card, FormError } from "../../../components/ui";
 import { ApiError } from "../../../lib/api";
+import { SaveFindingModal } from "../../dashboards/components/SaveFindingModal";
 import { analysisApi, type AnalysisEvent, type AnalysisPlan } from "../api";
 import { MessageItem, StageIndicator, type ChatMessage, type RunStatus } from "../components";
 
@@ -16,6 +17,7 @@ export function AnalysisPage() {
   const [status, setStatus] = useState<RunStatus>("idle");
   const [streamText, setStreamText] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState<ChatMessage | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const seeded = useRef(false);
 
@@ -112,8 +114,8 @@ export function AnalysisPage() {
 
   return (
     <div className="flex min-h-[70vh] flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-xl font-semibold">{data?.title ?? "Analisis"}</h1>
+      <div className="flex flex-wrap items-center gap-3 border-b border-rule pb-3">
+        <h1 className="text-[22px] font-semibold leading-tight">{data?.title ?? "Analisis"}</h1>
         <Link to={`/app/${workspaceId}/datasets/${data?.dataset_id ?? ""}`} className="text-sm font-medium text-primary hover:underline">
           Dataset
         </Link>
@@ -123,7 +125,7 @@ export function AnalysisPage() {
       </div>
 
       {status !== "idle" && (
-        <div className="rounded-md border border-border bg-surface-raised p-3">
+        <div aria-live="polite" className="rounded-[var(--radius-card)] border border-rule bg-raised p-3">
           <StageIndicator stage={stage} status={status} />
         </div>
       )}
@@ -137,7 +139,7 @@ export function AnalysisPage() {
           </Card>
         )}
         {turns.map((message) => (
-          <MessageItem key={message.id} message={message} />
+          <MessageItem key={message.id} message={message} onSave={setSaving} />
         ))}
         {status === "running" && streamText && (
           <div aria-live="polite">
@@ -154,7 +156,7 @@ export function AnalysisPage() {
 
       {error && <FormError>{error}</FormError>}
 
-      <form onSubmit={onSubmit} className="sticky bottom-4 flex gap-2 rounded-lg border border-border bg-surface-raised p-3">
+      <form onSubmit={onSubmit} className="sticky bottom-0 flex gap-2 rounded-[var(--radius-card)] border border-border bg-surface-raised p-2">
         <label htmlFor="analysis-question" className="sr-only">
           Pertanyaan
         </label>
@@ -165,12 +167,26 @@ export function AnalysisPage() {
           disabled={status === "running"}
           maxLength={2000}
           placeholder="Tanya sesuatu tentang data ini..."
-          className="min-h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-foreground placeholder:text-muted-foreground disabled:opacity-60"
+          className="min-h-10 w-full rounded-[var(--radius-control)] border border-border bg-surface-raised px-3 text-sm text-foreground placeholder:text-muted-foreground disabled:opacity-60"
         />
         <Button type="submit" disabled={status === "running" || question.trim() === ""}>
           {status === "running" ? "..." : "Kirim"}
         </Button>
       </form>
+
+      {saving && saving.chart && saving.result && (
+        <SaveFindingModal
+          open
+          onOpenChange={(open) => {
+            if (!open) setSaving(null);
+          }}
+          workspaceId={workspaceId}
+          title={saving.chart.title || data?.title || "Temuan analisis"}
+          querySpec={{ dataset_id: data?.dataset_id ?? "", ...(saving.plan ?? {}) }}
+          chartDocument={{ chart_spec: saving.chart, result: saving.result }}
+          widgetType={saving.chart.kind}
+        />
+      )}
     </div>
   );
 }
