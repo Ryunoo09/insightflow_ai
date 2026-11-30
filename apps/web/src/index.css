@@ -33,48 +33,42 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Design tokens — source: planning/12-app-ui-redesign.md §4 (mirror: docs/core_docs/Design.md). */
+/* Design tokens — source: planning/14-slate-blue-palette-migration.md §2
+   (Cloud White 60 / Cool Gray 30 / Analytics Blue 10). */
 @layer base {
   :root {
-    --ground: #f9fbfc;
+    --ground: #F8FAFC;
     --surface: #ffffff;
-    --raised: #f4f6f8;
-    --active: #ebedee;
-    --border: #e8eaec;
-    --rule: #f0f1f2;
-    --control: #cdced1;
-    --text: #131416;
-    --muted: #5d5f60;
-    --accent: #1b6c80;
-    --accent-ink: #14515f; /* accent as text on light surfaces */
+    --raised: #F8FAFC;
+    --active: #E2E8F0;
+    --border: #E2E8F0;
+    --rule: #E2E8F0;
+    --control: #CBD5E1;
+    --text: #0F172A;
+    --muted: #64748B;
+    --muted-strong: #475569; /* slate-600: secondary text on cool-gray surfaces (6.15:1) */
+    --accent: #2563EB;
+    --accent-ink: #1D4ED8; /* accent as text on light surfaces */
     --positive: #1e7b4f;
     --negative: #c4242a;
     --warning: #92400e;
-    --chart-1: #1b6c80;
-    --chart-2: #2f70bb;
-    --chart-3: #a86f0c;
+    --chart-1: #2563EB;
+    --chart-2: #1D4ED8;
+    --chart-3: #60A5FA;
     --pill-positive-bg: #dcfae5;
     --pill-positive-ink: #04250e;
     --pill-negative-bg: #ffedea;
     --pill-negative-ink: #831c1e;
     --pill-warning-bg: #fffbeb;
     --pill-warning-ink: #92400e;
-    --pill-neutral-bg: #ebedee;
-    --pill-neutral-ink: #353736;
-    /* Dark chrome (sidebar + topbar) around the light sheet. */
-    --chrome: #14161a;
-    --chrome-raised: #1c1f25;
-    --chrome-active: #24282f;
-    --chrome-border: #262a31;
-    --chrome-text: #e9ebee;
-    --chrome-muted: #9aa0a8;
-    --chrome-accent: #4fb3c7; /* accent (teal) tuned to stay legible on graphite */
+    --pill-neutral-bg: #E2E8F0;
+    --pill-neutral-ink: #0F172A;
 
-    --primary: #4f46e5; /* taste-skill-ignore: OQ-1 keeps the PRD token; used only for links/focus */
-    --primary-fill: #1d1f20;
+    --primary: #2563EB;
+    --primary-fill: #2563EB;
     --primary-foreground: #ffffff;
     --info: #0369a1;
-    --ring: #4f46e5; /* taste-skill-ignore: focus ring only, PRD token */
+    --ring: #2563EB;
     --radius-card: 8px;
     --radius-control: 6px;
     --radius-sheet: 16px;
@@ -138,10 +132,10 @@
   --ag-background-color: var(--surface);
   --ag-foreground-color: var(--text);
   --ag-border-color: var(--border);
-  --ag-header-background-color: var(--surface);
-  --ag-header-foreground-color: var(--muted);
+  --ag-header-background-color: var(--active);
+  --ag-header-foreground-color: var(--muted-strong);
   --ag-odd-row-background-color: var(--surface);
-  --ag-row-hover-color: var(--raised);
+  --ag-row-hover-color: var(--active);
   --ag-selected-row-background-color: var(--active);
   --ag-font-family: var(--font);
   --ag-font-size: 13px;

@@ -97,12 +97,9 @@ export function DatasetDetailPage() {
             >
               {reprocess.isPending ? "Memproses..." : "Proses ulang"}
             </Button>
-            <Link
-              to={`/app/${workspaceId}/datasets/${datasetId}/explorer`}
-              className="inline-flex min-h-8 items-center rounded-[var(--radius-control)] border border-control px-3 text-sm font-medium text-foreground hover:bg-raised"
-            >
-              Explorer
-            </Link>
+            <Button variant="secondary" asChild>
+              <Link to={`/app/${workspaceId}/datasets/${datasetId}/explorer`}>Explorer</Link>
+            </Button>
             {data.status === "ready" && (
               <Button
                 disabled={startAnalysis.isPending}

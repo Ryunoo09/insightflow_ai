@@ -138,7 +138,7 @@ export function DatasetsPage() {
       <div className="rounded-[var(--radius-card)] border border-border bg-surface-raised">
         <table className="w-full border-collapse text-sm">
           <thead>
-            <tr className="text-xs text-muted-foreground">
+            <tr className="bg-active text-xs text-muted-strong">
               <th scope="col" className="px-4 py-2 text-left font-normal">Nama</th>
               <th scope="col" className="px-4 py-2 text-left font-normal">Status</th>
               <th scope="col" className="num px-4 py-2 font-normal">Baris</th>
@@ -172,7 +172,7 @@ export function DatasetsPage() {
               </tr>
             )}
             {items.map((dataset) => (
-              <tr key={dataset.id} className="h-12 border-t border-rule">
+              <tr key={dataset.id} className="h-12 border-t border-rule hover:bg-active">
                 <td className="px-4">
                   <Link
                     to={`/app/${workspaceId}/datasets/${dataset.id}`}
@@ -184,10 +184,10 @@ export function DatasetsPage() {
                 <td className="px-4">
                   <StatusBadge status={dataset.status} />
                 </td>
-                <td className="num px-4 text-muted-foreground">{formatNumber(dataset.current_version.row_count)}</td>
-                <td className="num hidden px-4 text-muted-foreground md:table-cell">{formatNumber(dataset.current_version.column_count)}</td>
-                <td className="hidden px-4 text-muted-foreground md:table-cell">{dataset.file_format.toUpperCase()}</td>
-                <td className="hidden px-4 text-muted-foreground md:table-cell">{formatRelativeTime(dataset.updated_at)}</td>
+                <td className="num px-4 text-muted-strong">{formatNumber(dataset.current_version.row_count)}</td>
+                <td className="num hidden px-4 text-muted-strong md:table-cell">{formatNumber(dataset.current_version.column_count)}</td>
+                <td className="hidden px-4 text-muted-strong md:table-cell">{dataset.file_format.toUpperCase()}</td>
+                <td className="hidden px-4 text-muted-strong md:table-cell">{formatRelativeTime(dataset.updated_at)}</td>
                 <td className="px-4">
                   <div className="flex items-center justify-end gap-2">
                     {dataset.status === "failed" && (

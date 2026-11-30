@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { LayoutDashboard, LogOut, Menu, MessageSquare, Table2 } from "lucide-react";
+import { BarChart3, LayoutDashboard, LogOut, Menu, MessageSquare, Table2 } from "lucide-react";
 import { Link, NavLink, Outlet, useMatch, useNavigate } from "react-router-dom";
 
 import { Button } from "../../../components/ui";
@@ -67,6 +67,13 @@ export function AppShell() {
       >
         Analisis
       </SidebarLink>
+      <SidebarLink
+        to={`/app/${activeId}/dashboards`}
+        icon={<BarChart3 size={16} strokeWidth={1.5} />}
+        onNavigate={() => setMenuOpen(false)}
+      >
+        Dashboard
+      </SidebarLink>
     </nav>
   ) : null;
 
@@ -74,10 +81,10 @@ export function AppShell() {
     <div className="flex h-full flex-col gap-6 p-4">
       <Link
         to="/app"
-        className="flex items-center gap-2 text-base font-semibold text-chrome-text"
+        className="flex items-center gap-2 text-base font-semibold text-foreground"
         onClick={() => setMenuOpen(false)}
       >
-        <span className="flex h-6 w-6 items-center justify-center rounded-[var(--radius-control)] bg-chrome-accent text-[13px] font-semibold text-chrome">
+        <span className="flex h-6 w-6 items-center justify-center rounded-[var(--radius-control)] bg-accent text-[13px] font-semibold text-primary-foreground">
           IF
         </span>
         InsightFlow AI
@@ -91,9 +98,9 @@ export function AppShell() {
         }}
       />
       {nav}
-      <div className="mt-auto flex flex-col gap-2 border-t border-chrome-border pt-4 text-sm">
-        <span className="truncate text-chrome-muted">{user?.email}</span>
-        <Button variant="ghost" className="justify-start text-chrome-muted hover:bg-chrome-raised hover:text-chrome-text" onClick={onLogout}>
+      <div className="mt-auto flex flex-col gap-2 border-t border-border pt-4 text-sm">
+        <span className="truncate text-muted-strong">{user?.email}</span>
+        <Button variant="ghost" className="justify-start text-muted-strong hover:bg-surface hover:text-foreground" onClick={onLogout}>
           <LogOut size={16} strokeWidth={1.5} aria-hidden="true" />
           Keluar
         </Button>
@@ -102,14 +109,14 @@ export function AppShell() {
   );
 
   return (
-    <div className="flex min-h-screen bg-chrome">
-      <aside className="sticky top-0 hidden h-screen w-[var(--sidebar-width)] shrink-0 border-r border-chrome-border bg-chrome md:block">
+    <div className="flex min-h-screen bg-ground">
+      <aside className="sticky top-0 hidden h-screen w-[var(--sidebar-width)] shrink-0 border-r border-border bg-active md:block">
         {sidebarBody}
       </aside>
 
       {menuOpen && (
         <div className="fixed inset-0 z-40 flex md:hidden">
-          <div className="w-[min(18rem,85vw)] bg-chrome" role="dialog" aria-modal="true" aria-label="Menu">
+          <div className="w-[min(18rem,85vw)] bg-active" role="dialog" aria-modal="true" aria-label="Menu">
             {sidebarBody}
           </div>
           <button type="button" className="flex-1 bg-black/40" aria-label="Tutup menu" onClick={closeMenu} />
@@ -117,18 +124,18 @@ export function AppShell() {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-[var(--topbar-height)] items-center gap-3 border-b border-chrome-border bg-chrome px-4 md:hidden">
+        <header className="flex h-[var(--topbar-height)] items-center gap-3 border-b border-border bg-active px-4 md:hidden">
           <button
             ref={menuButtonRef}
             type="button"
             aria-expanded={menuOpen}
             aria-label="Buka menu"
             onClick={() => setMenuOpen(true)}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-md border border-chrome-border text-chrome-text"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-md border border-border text-foreground"
           >
             <Menu size={16} strokeWidth={1.5} aria-hidden="true" />
           </button>
-          <span className="text-sm font-semibold text-chrome-text">InsightFlow AI</span>
+          <span className="text-sm font-semibold text-foreground">InsightFlow AI</span>
         </header>
 
         <main className="mb-[var(--sheet-inset)] mr-[var(--sheet-inset)] min-h-[calc(100vh-var(--sheet-inset))] flex-1 overflow-x-hidden rounded-[var(--radius-sheet)] border border-border bg-surface-raised p-[var(--pad)] max-md:mr-0 max-md:mb-0 max-md:rounded-none max-md:border-0">
@@ -150,20 +157,21 @@ function SidebarLink({
   onNavigate: () => void;
   children: string;
 }) {
+  // Sidebar sits on the 30% cool gray, so the selected item lifts to the white
+  // sheet and its icon carries the one blue accent (PLAN-014 §4).
+  const active = Boolean(useMatch({ path: to, end: false }));
   return (
     <NavLink
       to={to}
       onClick={onNavigate}
-      className={({ isActive }) =>
-        cn(
-          "flex h-[34px] items-center gap-2.5 rounded-md px-3 text-sm",
-          isActive
-            ? "bg-chrome-active font-medium text-chrome-text"
-            : "text-chrome-muted hover:bg-chrome-raised hover:text-chrome-text",
-        )
-      }
+      className={cn(
+        "flex h-[34px] items-center gap-2.5 rounded-md px-3 text-sm",
+        active
+          ? "bg-surface font-medium text-foreground"
+          : "text-muted-strong hover:bg-surface hover:text-foreground",
+      )}
     >
-      <span className="flex w-4 shrink-0 items-center justify-center" aria-hidden="true">
+      <span className={cn("flex w-4 shrink-0 items-center justify-center", active && "text-accent")} aria-hidden="true">
         {icon}
       </span>
       {children}

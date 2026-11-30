@@ -25,7 +25,7 @@ export function WorkspaceSelector({ value, onChange, label = "Ruang kerja" }: Pr
   });
 
   if (isPending) {
-    return <p className="text-sm text-chrome-muted">Memuat ruang kerja...</p>;
+    return <p className="text-sm text-muted-strong">Memuat ruang kerja...</p>;
   }
   if (isError) {
     return <p className="text-sm text-danger">Gagal memuat ruang kerja.</p>;
@@ -33,34 +33,28 @@ export function WorkspaceSelector({ value, onChange, label = "Ruang kerja" }: Pr
 
   const items = data?.data ?? [];
   if (items.length === 0) {
-    return <p className="text-sm text-chrome-muted">Belum ada ruang kerja.</p>;
+    return <p className="text-sm text-muted-strong">Belum ada ruang kerja.</p>;
   }
 
   const current = items.find((ws) => ws.id === value);
 
   return (
     <div className="text-sm">
-      {label !== null && <span className="mb-1 block font-medium text-chrome-text">{label}</span>}
+      {label !== null && <span className="mb-1 block font-medium text-foreground">{label}</span>}
       <DropdownMenu>
         <DropdownMenuTrigger
           aria-label={label ?? "Ruang kerja"}
-          className="flex min-h-10 w-full items-center justify-between gap-2 rounded-md border border-chrome-border bg-chrome-raised px-3 text-left text-chrome-text hover:bg-chrome-active"
+          className="flex min-h-10 w-full items-center justify-between gap-2 rounded-md border border-control bg-surface px-3 text-left text-foreground hover:bg-raised"
         >
           <span className="truncate">{current ? `${current.name} (${current.role})` : "Pilih ruang kerja"}</span>
-          <ChevronDown size={16} strokeWidth={1.5} className="shrink-0 text-chrome-muted" aria-hidden="true" />
+          <ChevronDown size={16} strokeWidth={1.5} className="shrink-0 text-muted-strong" aria-hidden="true" />
         </DropdownMenuTrigger>
-        <DropdownMenuContent
-          align="start"
-          className="w-[var(--radix-dropdown-menu-trigger-width)] border-chrome-border bg-chrome-raised"
-        >
+        <DropdownMenuContent align="start" className="w-[var(--radix-dropdown-menu-trigger-width)]">
           {items.map((ws) => (
             <DropdownMenuItem
               key={ws.id}
               onSelect={() => onChange(ws)}
-              className={cn(
-                "gap-2 text-chrome-text data-[highlighted]:bg-chrome-active",
-                ws.id === value && "text-chrome-accent",
-              )}
+              className={cn("gap-2", ws.id === value && "text-accent")}
             >
               <Check
                 size={16}

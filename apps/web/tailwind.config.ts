@@ -21,20 +21,12 @@ export default {
         control: "var(--control)",
         foreground: "var(--text)",
         "muted-foreground": "var(--muted)",
+        "muted-strong": "var(--muted-strong)",
         accent: {
           DEFAULT: "var(--accent)",
           ink: "var(--accent-ink)",
         },
         chart: { 1: "var(--chart-1)", 2: "var(--chart-2)", 3: "var(--chart-3)" },
-        chrome: {
-          DEFAULT: "var(--chrome)",
-          raised: "var(--chrome-raised)",
-          active: "var(--chrome-active)",
-          border: "var(--chrome-border)",
-          text: "var(--chrome-text)",
-          muted: "var(--chrome-muted)",
-          accent: "var(--chrome-accent)",
-        },
         primary: {
           DEFAULT: "var(--primary)",
           fill: "var(--primary-fill)",

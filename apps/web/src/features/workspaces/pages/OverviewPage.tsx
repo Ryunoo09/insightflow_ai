@@ -110,7 +110,7 @@ export function OverviewPage() {
                 {items[0] ? formatRelativeTime(items[0].updated_at) : "—"}
               </p>
             </div>
-            <Button asChild>
+            <Button asChild variant="secondary">
               <Link to={`/app/${workspaceId}/analysis`}>Analisis</Link>
             </Button>
           </div>
@@ -129,7 +129,7 @@ export function OverviewPage() {
           <div className="overflow-x-auto rounded-[var(--radius-card)] border border-border bg-surface-raised">
             <table className="w-full border-collapse text-sm">
               <thead>
-                <tr className="text-xs text-muted-foreground">
+                <tr className="bg-active text-xs text-muted-strong">
                   <th scope="col" className="px-4 py-2 text-left font-normal">Nama</th>
                   <th scope="col" className="px-4 py-2 text-left font-normal">Status</th>
                   <th scope="col" className="num px-4 py-2 font-normal">Baris</th>
@@ -139,18 +139,18 @@ export function OverviewPage() {
               </thead>
               <tbody>
                 {items.map((dataset) => (
-                  <tr key={dataset.id} className="border-t border-rule">
+                  <tr key={dataset.id} className="border-t border-rule hover:bg-active">
                     <td className="px-4 py-3">
                       <Link to={`/app/${workspaceId}/datasets/${dataset.id}`} className="font-medium hover:underline">
                         {dataset.name}
                       </Link>
-                      <span className="ml-2 font-mono text-xs text-muted-foreground">{dataset.id.slice(0, 8)}</span>
+                      <span className="ml-2 font-mono text-xs text-muted-strong">{dataset.id.slice(0, 8)}</span>
                     </td>
                     <td className="px-4 py-3">
                       <StatusBadge status={dataset.status} />
                     </td>
-                    <td className="num px-4 py-3 text-muted-foreground">{formatNumber(dataset.current_version.row_count)}</td>
-                    <td className="px-4 py-3 text-muted-foreground">{formatRelativeTime(dataset.updated_at)}</td>
+                    <td className="num px-4 py-3 text-muted-strong">{formatNumber(dataset.current_version.row_count)}</td>
+                    <td className="px-4 py-3 text-muted-strong">{formatRelativeTime(dataset.updated_at)}</td>
                     <td className="px-4 py-3 text-right">
                       <Link to={`/app/${workspaceId}/datasets/${dataset.id}`} className="text-sm font-medium text-primary hover:underline">
                         Buka
