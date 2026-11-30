@@ -107,6 +107,20 @@ type QueryRowsResponse struct {
 	Total   int64            `json:"total"`
 }
 
+// RecalculateRequest is the payload for POST /v1/ai/recalculate. QuerySpec is
+// the widget's stored query; the engine filters it against its plan contract and
+// validates every column against the active parquet.
+type RecalculateRequest struct {
+	DatasetRef DatasetRef      `json:"dataset_ref"`
+	QuerySpec  json.RawMessage `json:"query_spec"`
+}
+
+// RecalculateResponse is the fresh tool output and chart from a rerun.
+type RecalculateResponse struct {
+	Result    json.RawMessage `json:"result"`
+	ChartSpec json.RawMessage `json:"chart_spec"`
+}
+
 // AnalyzeColumn is one column of the dataset context sent to the planner.
 type AnalyzeColumn struct {
 	Name         string `json:"name"`
@@ -243,6 +257,15 @@ func (c *Client) QueryRows(ctx context.Context, requestID string, req QueryRowsR
 	var out QueryRowsResponse
 	if err := c.post(ctx, requestID, "/v1/datasets/rows/query", req, &out); err != nil {
 		return QueryRowsResponse{}, err
+	}
+	return out, nil
+}
+
+// Recalculate re-runs a stored widget query against one dataset version.
+func (c *Client) Recalculate(ctx context.Context, requestID string, req RecalculateRequest) (RecalculateResponse, error) {
+	var out RecalculateResponse
+	if err := c.post(ctx, requestID, "/v1/ai/recalculate", req, &out); err != nil {
+		return RecalculateResponse{}, err
 	}
 	return out, nil
 }

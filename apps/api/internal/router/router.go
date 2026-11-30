@@ -9,6 +9,7 @@ import (
 	"insightflow/api/internal/middleware"
 	"insightflow/api/internal/modules/analysis"
 	"insightflow/api/internal/modules/auth"
+	"insightflow/api/internal/modules/dashboards"
 	"insightflow/api/internal/modules/datasets"
 	"insightflow/api/internal/modules/users"
 	"insightflow/api/internal/modules/workspaces"
@@ -21,6 +22,7 @@ type Deps struct {
 	Workspaces *workspaces.Handler
 	Datasets   *datasets.Handler
 	Analysis   *analysis.Handler
+	Dashboards *dashboards.Handler
 	Issuer     *token.Issuer
 	Users      *users.Service
 	Members    *workspaces.Service
@@ -79,6 +81,16 @@ func New(cfg *config.Config, deps Deps) http.Handler {
 	protected.GET("/workspaces/:workspace_id/analysis/sessions", middleware.WorkspaceMember(deps.Members), deps.Analysis.List)
 	protected.GET("/analysis/sessions/:session_id", deps.Analysis.Get)
 	protected.POST("/analysis/sessions/:session_id/messages", deps.Analysis.SendMessage)
+
+	// Dashboards have no workspace_id in any path (create/list carry it in the
+	// body or query), so membership is enforced inside every SQL query instead.
+	protected.POST("/dashboards", deps.Dashboards.Create)
+	protected.GET("/dashboards", deps.Dashboards.List)
+	protected.GET("/dashboards/:id", deps.Dashboards.Get)
+	protected.PUT("/dashboards/:id/layout", deps.Dashboards.UpdateLayout)
+	protected.POST("/dashboards/:id/widgets", deps.Dashboards.AddWidget)
+	protected.DELETE("/dashboards/:id/widgets/:widget_id", deps.Dashboards.DeleteWidget)
+	protected.POST("/dashboards/:id/widgets/:widget_id/rerun", deps.Dashboards.RerunWidget)
 
 	return r
 }

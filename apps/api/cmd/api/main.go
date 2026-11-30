@@ -13,6 +13,7 @@ import (
 	"insightflow/api/internal/config"
 	"insightflow/api/internal/modules/analysis"
 	"insightflow/api/internal/modules/auth"
+	"insightflow/api/internal/modules/dashboards"
 	"insightflow/api/internal/modules/datasets"
 	"insightflow/api/internal/modules/jobs"
 	"insightflow/api/internal/modules/users"
@@ -160,11 +161,14 @@ func main() {
 	analysisSvc := analysis.NewService(analysis.NewRepository(pool))
 	analysisQuota := analysis.NewDailyQuota(cacheClient, cfg.Env, cfg.AnalysisDailyRunsPerWorkspace)
 
+	dashboardsSvc := dashboards.NewService(dashboards.NewRepository(pool), engine)
+
 	handler := router.New(cfg, router.Deps{
 		Auth:       auth.NewHandler(cfg, authSvc, google),
 		Workspaces: workspaces.NewHandler(wsSvc),
 		Datasets:   datasets.NewHandler(datasetsSvc, engine, cfg.MaxUploadCSVBytes, cfg.MaxUploadXLSXBytes),
 		Analysis:   analysis.NewHandlerWithEngine(analysisSvc, engine, cacheClient, cfg.Env, analysisQuota),
+		Dashboards: dashboards.NewHandler(dashboardsSvc),
 		Issuer:     issuer,
 		Users:      usersSvc,
 		Members:    wsSvc,
