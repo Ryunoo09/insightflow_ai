@@ -12,12 +12,14 @@
 | Depends On | PLAN-006 |
 | Related Requirements | F-20, F-21 (Chart Rendering & Saved Findings), F-22, F-23 (Dashboard Grid & Widget Re-run) |
 
+> **Revisi 2026-11-30:** palet chart, permukaan kartu, dan komponen mengikuti PLAN-014 (Cloud White 60 / Cool Gray 30 / Analytics Blue 10) dan subset shadcn/ui PLAN-013. Bagian yang berubah ditandai *[rev. 14]*.
+
 ### 1.1 Objective
 Membangun antarmuka dashboard interaktif dan mesin rendering visualisasi data berbasis Recharts yang mampu menampilkan chart dari `ChartSpec` tervalidasi, mengelola grid dashboard 12 kolom yang dapat diatur ulang, menyimpan temuan analisis langsung dari sesi chat, serta mengkalkulasi ulang query widget terhadap versi dataset aktif.
 
 ### 1.2 Scope
 **In Scope:**
-- Frontend Web: Komponen `ChartRenderer` serbaguna berbasis Recharts untuk tipe chart MVP (`bar`, `line`, `scatter`, `pie`) dengan palet warna semantic data visualization.
+- Frontend Web: Komponen `ChartRenderer` serbaguna berbasis Recharts untuk tipe chart MVP (`bar`, `line`, `scatter`, `pie`) dengan palet data satu hue Analytics Blue. *[rev. 14]*
 - Penyimpanan Temuan Analisis: aksi satu-klik dari pesan chat AI untuk menyimpan hasil visualisasi dan ringkasan teks ke koleksi temuan atau dashboard tertentu.
 - Dashboard Builder: Grid dashboard 12 kolom responsif (`react-grid-layout` atau CSS Grid modular), kartu widget dengan aksi ubah ukuran (small, medium, full-width), ubah judul, hapus, dan buka detail sumber.
 - Rekalkulasi Widget (*Widget Re-run*): tombol penyegaran data widget yang mengirimkan kembali `query_spec` ke Go API -> Engine DuckDB untuk menghitung ulang angka terhadap data versi dataset aktif saat ini.
@@ -81,14 +83,16 @@ Membangun komponen presentasi chart React serbaguna yang membaca payload `ChartS
    - `line`: LineChart dengan kurva monotone, dot penanda data, dan multi-series pendukung.
    - `scatter`: ScatterChart untuk korelasi dua metrik numerik.
    - `pie`: PieChart donat dengan legend posisi bawah dan persentase label.
-3. Petakan palet warna chart dari token visual `Design.md`:
-   - Series 1: Primary Indigo (`#4338CA` / `#6366F1`)
-   - Series 2: Cyan (`#06B6D4`)
-   - Series 3: Emerald (`#10B981`)
-   - Series 4: Amber (`#F59E0B`)
-   - Series 5: Rose (`#F43F5E`)
-4. Bungkus dalam `ResponsiveContainer` agar chart menyesuaikan lebar wadah kartu secara proporsional.
-5. Tambahkan fallback jika data kosong atau format spec tidak valid.
+3. Petakan palet warna chart dari token PLAN-014 (satu hue, ramp biru + netral): *[rev. 14]*
+   - Series 1: Analytics Blue `#2563EB` (`--chart-1`)
+   - Series 2: Blue 700 `#1D4ED8` (`--chart-2`)
+   - Series 3: Blue 400 `#60A5FA` (`--chart-3`)
+   - Series 4: Blue 300 `#93C5FD`
+   - Series 5 (pembanding netral): Slate `#64748B`
+   - Seri pembanding dipakai hanya bila butuh >4 kategori seri; jangan memasukkan hijau/kuning/merah — itu milik status, bukan data.
+4. Grid Cartesian memakai `--border` `#E2E8F0`, garis bantu `--rule`, label sumbu `--muted` `#64748B` di atas latar Cloud/putih (bukan di atas Cool Gray). *[rev. 14]*
+5. Bungkus dalam `ResponsiveContainer` agar chart menyesuaikan lebar wadah kartu secara proporsional.
+6. Tambahkan fallback jika data kosong atau format spec tidak valid.
 
 **Expected Files:**
 - `apps/web/src/components/charts/ChartRenderer.tsx`
@@ -166,11 +170,11 @@ Membangun antarmuka pengguna dashboard dengan grid 12 kolom responsif untuk meny
    - 12 kolom pada layar desktop (>1024px).
    - 6 kolom pada layar tablet (768px–1024px).
    - 1 kolom penuh pada layar ponsel (<768px).
-3. Buat komponen kartu `WidgetCard`:
-   - Header widget: Judul widget, badge tipe analisis, tombol menu (Ubah ukuran, Kalkulasi ulang, Hapus).
-   - Body widget: Merender `ChartRenderer` atau ringkasan metrik angka besar.
-   - Footer widget: Waktu terakhir dikalkulasi dan tombol \"Buka Sumber Analisis\".
-4. Implementasikan modal \"Simpan ke Dashboard\" di antarmuka chat percakapan agar pengguna dapat memilih dashboard tujuan langsung setelah AI menjawab.
+3. Buat komponen kartu `WidgetCard` dari shadcn `Card` (`Card`, `CardHeader`, `CardContent`, `CardFooter`): *[rev. 14]*
+   - Header widget: Judul widget, `Badge` tipe analisis, menu aksi via `DropdownMenu` (Ubah ukuran, Kalkulasi ulang, Hapus).
+   - Body widget: Merender `ChartRenderer` atau ringkasan metrik angka besar dengan `num` tabular.
+   - Footer widget: Waktu terakhir dikalkulasi (`text-muted-strong` bila di atas permukaan 30%) dan tombol "Buka Sumber Analisis".
+4. Implementasikan `SaveFindingModal` dengan shadcn `Dialog` (trap fokus, Escape, `aria-modal`) berisi `Select` daftar dashboard atau form buat dashboard baru. *[rev. 14]*
 
 **Expected Files:**
 - `apps/web/src/features/dashboards/components/DashboardGrid.tsx`
@@ -253,19 +257,25 @@ Menggunakan tabel yang sudah disiapkan pada Plan 02:
 
 ## 5. Design & UI Implementation
 
+> *[rev. 14]* Seluruh nilai mengacu PLAN-014 §2 (palet) dan §4 (rasio 60:30:10). Komponen dari shadcn/ui subset PLAN-013.
+
 - **Related Pages:**
   - `/app/:workspaceId/dashboards`: Galeri kartu dashboard dengan tombol \"Buat Dashboard\".
   - `/app/:workspaceId/dashboards/:id`: Tampilan grid dashboard 12 kolom dengan daftar widget.
 - **Component Requirements:**
-  - `WidgetCard`: Wadah kartu putih (atau gelap) dengan border halus `--border`, shadow token `sm`, dan aksi kontrol di header.
-  - `EmptyDashboardState`: Tampilan kosong yang ramah dengan ilustrasi dan tombol aksi cepat untuk mengarahkan pengguna ke sesi analisis.
-  - `SaveFindingModal`: Dialog pemilihan dashboard yang dilengkapi dropdown opsi dashboard yang sudah ada atau form instan membuat dashboard baru.
-- **Design Tokens:**
-  - Semantic visualization palette: Indigo, Cyan, Emerald, Amber, Rose untuk data series.
+  - `WidgetCard`: shadcn `Card` — latar putih `--surface`, border `--border` `#E2E8F0`, **tanpa shadow** (elevasi dinyatakan sekali: border). Radius `--radius-card`. *[rev. 14]*
+  - `EmptyDashboardState`: ikon lucide 16px + satu kalimat arahan + tombol aksi. **Tanpa ilustrasi** — SVG bergaya gambar ditolak. *[rev. 14]*
+  - `SaveFindingModal`: shadcn `Dialog` + `Select` untuk memilih dashboard yang ada atau membuat baru. Judul Charcoal, deskripsi Slate (hanya di atas putih). *[rev. 14]*
+  - Menu widget: shadcn `DropdownMenu`; item hover `--active` `#E2E8F0`. *[rev. 14]*
+- **Design Tokens:** *[rev. 14]*
+  - Permukaan: Cloud White `#F8FAFC` (60), Cool Gray `#E2E8F0` (30), Analytics Blue `#2563EB` (10).
+  - Chart: ramp biru `#2563EB` / `#1D4ED8` / `#60A5FA` / `#93C5FD` + netral `#64748B`.
+  - Teks: Charcoal `#0F172A`; sekunder Slate `#64748B` hanya di atas Cloud/putih — di atas Cool Gray wajib `#475569` (kontras 3.86:1 jika tidak).
   - Padding kartu standar 16px (`p-4`) hingga 24px (`p-6`).
 - **Accessibility Requirements:**
   - Seluruh elemen grafik memiliki label tekstual alternatif (deskripsi grafik di balik atribut `aria-label`).
   - Navigasi keyboard pada kontrol kartu widget (tombol refresh dan menu dapat dijangkau tombol Tab).
+  - Kontras teks ≥4.5:1; kombinasi Slate `#64748B` di atas Cool Gray `#E2E8F0` dilarang.
 
 ---
 
@@ -300,7 +310,7 @@ Memisahkan komponen rendering Recharts -> modul Go API dashboard & widget -> lay
 ### 8.2 Commit Breakdown
 | Order | Related Tasks | Commit Type | Commit Scope | Commit Message |
 |---|---|---|---|---|
-| 01 | TASK-701 | feat | web | feat(web): implement Recharts visualizer component with semantic palette |
+| 01 | TASK-701 | feat | web | feat(web): implement Recharts visualizer component with analytics blue palette |
 | 02 | TASK-702 | feat | dashboards | feat(dashboards): implement dashboard and widget CRUD persistence in Go API |
 | 03 | TASK-703 | feat | web | feat(web): build responsive 12-column dashboard grid and SaveFinding modal |
 | 04 | TASK-704 | feat | dashboards | feat(dashboards): add widget re-run engine against active dataset version |
@@ -331,6 +341,8 @@ Memisahkan komponen rendering Recharts -> modul Go API dashboard & widget -> lay
 ## 10. Definition of Done
 
 - [ ] Komponen `ChartRenderer` merender keempat tipe chart MVP (bar, line, scatter, pie) dengan benar.
+- [ ] Palet chart dan kartu mengikuti PLAN-014 (Cloud/Cool Gray/Analytics Blue), tanpa warna di luar ramp biru + netral. *[rev. 14]*
+- [ ] `WidgetCard` dan `SaveFindingModal` memakai shadcn `Card`, `DropdownMenu`, `Dialog`, dan `Select`. *[rev. 14]*
 - [ ] Temuan analisis dari chat berhasil disimpan ke dalam dashboard.
 - [ ] Grid dashboard 12 kolom merender widget secara responsif dan mempertahankan tata letak di database.
 - [ ] Tombol re-run widget berhasil memperbarui data grafik terhadap versi aktif dataset.

@@ -8,7 +8,7 @@
 | Name | Colour Ratio, Icon Pass & shadcn/ui Component Adoption |
 | Priority | P1 – High |
 | Complexity | Medium–Large |
-| Status | Implemented (TASK-1301..1304, 1305 sebagian; 1306 sebagian). Rev. chrome gelap 2026-11-30 |
+| Status | Implemented (TASK-1301..1304, 1305 sebagian; 1306 sebagian). Rev. chrome gelap 2026-11-30. **§1.4 dan §6 digantikan PLAN-014** (palet Cloud/Cool Gray/Analytics Blue) — komponen shadcn tetap berlaku |
 | Dependencies | PLAN-012 (shell, token §4, primitives sudah ada) |
 | Related Requirements | UX-A11Y-UI, UX-MOTION, UX-SHELL (Proposed di PLAN-012 §1.3) |
 
@@ -42,6 +42,8 @@ Melanjutkan PLAN-012: pertahankan shell/token/direction `framed-sheet` yang suda
 | OQ-4 | Pemisahan chrome vs sheet | **DIPUTUSKAN — chrome gelap, sheet terang** (rev. 2026-11-30) | Lihat §1.4 |
 
 ### 1.4 Revisi arah visual (2026-11-30, setelah review screenshot)
+
+> **Digantikan PLAN-014.** Chrome gelap dan accent teal di bawah ini tidak lagi berlaku. Palet resmi sekarang Cloud White 60 / Cool Gray 30 / Analytics Blue 10; lihat `planning/14-slate-blue-palette-migration.md`. Bagian ini dipertahankan sebagai riwayat keputusan.
 
 Pemilik produk menilai hasil TASK-1301..1304 terlalu putih: `--ground #f9fbfc` di atas `--surface #ffffff` hanya beda 2%, sehingga gagasan `framed-sheet` tak terbaca. Referensi yang dipakai: Raycast (chrome gelap, isi terang, accent kecil tapi pekat).
 
