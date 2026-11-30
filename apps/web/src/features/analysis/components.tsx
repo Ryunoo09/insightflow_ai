@@ -1,5 +1,7 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useState } from "react";
 
+import { ChartRenderer } from "../../components/charts/ChartRenderer";
+import { Button } from "../../components/ui";
 import { cn } from "../../lib/cn";
 import type { AnalysisPlan, ChartSpec, ResultEnvelope } from "./api";
 
@@ -150,144 +152,15 @@ function formatCell(value: unknown): string {
   return String(value);
 }
 
-const CHART_WIDTH = 480;
-const CHART_HEIGHT = 220;
-const PADDING = 32;
-
-/** Deterministic chart renderer. The engine picks `kind`; this only draws it. */
+/** Deterministic chart renderer. The engine picks `kind`; Recharts draws it. */
 export function ChartCard({ chart, result }: { chart: ChartSpec; result: ResultEnvelope }) {
-  const points = useMemo(() => chartPoints(chart, result), [chart, result]);
-  if (chart.kind === "table" || points.length === 0) return null;
+  if (chart.kind === "table") return null;
   return (
     <figure className="rounded-md border border-border bg-surface p-3">
       <figcaption className="mb-2 text-sm font-medium">{chart.title}</figcaption>
-      {renderChart(chart, points)}
+      <ChartRenderer chart={chart} result={result} />
       <p className="mt-2 text-xs text-muted-foreground">{chart.reason}</p>
     </figure>
-  );
-}
-
-type Point = { label: string; x: number; y: number };
-
-function chartPoints(chart: ChartSpec, result: ResultEnvelope): Point[] {
-  const xKey = chart.x ?? result.columns[0]?.name;
-  const yKey = chart.y ?? result.columns[result.columns.length - 1]?.name;
-  if (!xKey || !yKey) return [];
-  const out: Point[] = [];
-  for (const row of result.rows) {
-    const y = Number(row[yKey]);
-    if (!Number.isFinite(y)) continue;
-    const rawX = row[xKey];
-    out.push({ label: String(rawX ?? ""), x: Number.isFinite(Number(rawX)) ? Number(rawX) : out.length, y });
-  }
-  return out;
-}
-
-function renderChart(chart: ChartSpec, points: Point[]): ReactNode {
-  if (chart.kind === "pie") return <PieChart points={points} />;
-
-  const xs = points.map((point) => point.x);
-  const ys = points.map((point) => point.y);
-  const xMin = Math.min(...xs);
-  const xMax = Math.max(...xs);
-  const yMin = Math.min(0, ...ys);
-  const yMax = Math.max(...ys);
-  const sx = (value: number) => PADDING + ((value - xMin) / (xMax - xMin || 1)) * (CHART_WIDTH - PADDING * 2);
-  const sy = (value: number) => CHART_HEIGHT - PADDING - ((value - yMin) / (yMax - yMin || 1)) * (CHART_HEIGHT - PADDING * 2);
-
-  const axis = (
-    <>
-      <line x1={PADDING} y1={CHART_HEIGHT - PADDING} x2={CHART_WIDTH - PADDING} y2={CHART_HEIGHT - PADDING} stroke="currentColor" className="text-border" />
-      <line x1={PADDING} y1={PADDING} x2={PADDING} y2={CHART_HEIGHT - PADDING} stroke="currentColor" className="text-border" />
-      {[0.25, 0.5, 0.75, 1].map((step) => {
-        const y = CHART_HEIGHT - PADDING - step * (CHART_HEIGHT - PADDING * 2);
-        return (
-          <line
-            key={step}
-            x1={PADDING}
-            y1={y}
-            x2={CHART_WIDTH - PADDING}
-            y2={y}
-            stroke="currentColor"
-            className="text-rule"
-          />
-        );
-      })}
-    </>
-  );
-
-  if (chart.kind === "scatter") {
-    return (
-      <svg viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`} className="h-auto w-full text-foreground" role="img" aria-label={chart.title}>
-        {axis}
-        {points.map((point, index) => (
-          <circle key={index} cx={sx(point.x)} cy={sy(point.y)} r={3} className="fill-chart-1" />
-        ))}
-      </svg>
-    );
-  }
-
-  if (chart.kind === "line") {
-    const path = points.map((point, index) => `${index === 0 ? "M" : "L"}${sx(point.x)},${sy(point.y)}`).join(" ");
-    return (
-      <svg viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`} className="h-auto w-full text-foreground" role="img" aria-label={chart.title}>
-        {axis}
-        <path d={path} fill="none" strokeWidth={2} className="stroke-chart-1" />
-      </svg>
-    );
-  }
-
-  // bar: category index on x, value on y
-  const band = (CHART_WIDTH - PADDING * 2) / points.length;
-  return (
-    <svg viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`} className="h-auto w-full text-foreground" role="img" aria-label={chart.title}>
-      {axis}
-      {points.map((point, index) => {
-        const top = sy(point.y);
-        const bottom = sy(yMin);
-        return (
-          <rect
-            key={index}
-            x={PADDING + index * band + band * 0.15}
-            y={top}
-            width={band * 0.7}
-            height={Math.max(1, bottom - top)}
-            className="fill-chart-1"
-          >
-            <title>{`${point.label}: ${point.y}`}</title>
-          </rect>
-        );
-      })}
-    </svg>
-  );
-}
-
-function PieChart({ points }: { points: Point[] }) {
-  const total = points.reduce((sum, point) => sum + Math.max(0, point.y), 0) || 1;
-  const radius = 70;
-  const center = 90;
-  let angle = -Math.PI / 2;
-  const slices = points.map((point, index) => {
-    const share = Math.max(0, point.y) / total;
-    const start = angle;
-    const end = angle + share * Math.PI * 2;
-    angle = end;
-    const large = end - start > Math.PI ? 1 : 0;
-    const x1 = center + radius * Math.cos(start);
-    const y1 = center + radius * Math.sin(start);
-    const x2 = center + radius * Math.cos(end);
-    const y2 = center + radius * Math.sin(end);
-    const opacity = Math.max(0.35, 1 - index * 0.18);
-    return { path: `M${center},${center} L${x1},${y1} A${radius},${radius} 0 ${large} 1 ${x2},${y2} Z`, opacity, point };
-  });
-  return (
-    <svg viewBox="0 0 180 180" className="h-44 w-44 text-chart-1" role="img" aria-label="Diagram lingkaran">
-      {slices.map((slice, index) => (
-        <path key={index} d={slice.path} fill="currentColor" fillOpacity={slice.opacity}>
-          <title>{`${slice.point.label}: ${slice.point.y}`}</title>
-        </path>
-      ))}
-    </svg>
   );
 }
 
@@ -329,7 +202,13 @@ export type ChatMessage = {
 };
 
 /** One conversation turn. Assistant turns carry the answer, its trail, chart, and evidence. */
-export function MessageItem({ message }: { message: ChatMessage }) {
+export function MessageItem({
+  message,
+  onSave,
+}: {
+  message: ChatMessage;
+  onSave?: (message: ChatMessage) => void;
+}) {
   if (message.role === "user") {
     return (
       <div className="flex justify-end">
@@ -349,6 +228,11 @@ export function MessageItem({ message }: { message: ChatMessage }) {
       {message.chart && message.result && <ChartCard chart={message.chart} result={message.result} />}
       {message.result && <EvidenceViewer result={message.result} />}
       {message.plan && <PlanPanel plan={message.plan} repairAttempts={message.repairAttempts} />}
+      {onSave && message.chart && message.result && message.plan && !message.streaming && (
+        <Button variant="secondary" onClick={() => onSave(message)}>
+          Simpan ke dashboard
+        </Button>
+      )}
     </article>
   );
 }
