@@ -190,6 +190,12 @@ func TestRefreshRotationAndReuseDetection(t *testing.T) {
 	if rotated.RefreshToken == session.RefreshToken {
 		t.Fatal("refresh token was not rotated")
 	}
+	if d := time.Until(session.RefreshExpires); d > time.Hour+time.Minute || d < 59*time.Minute {
+		t.Fatalf("session lifetime = %s, want about 1h", d)
+	}
+	if gap := rotated.RefreshExpires.Sub(session.RefreshExpires); gap > time.Second || gap < -time.Second {
+		t.Fatalf("rotation changed expiry by %s, want 0", gap)
+	}
 
 	// Replaying the spent token must revoke the whole family.
 	if _, err := svc.Refresh(ctx, session.RefreshToken); !errors.Is(err, ErrRefreshReused) {

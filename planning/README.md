@@ -69,7 +69,8 @@ Pendekatan yang digunakan adalah **Phase-Based & Domain-Driven Modular Developme
 | 12 | [`12-app-ui-redesign.md`](12-app-ui-redesign.md) | Post-login app shell, `framed-sheet` design tokens, IBM Plex type, KPI/table primitives, evidence trail, six screen blueprints | P1 | Planned | Plan 03, Plan 05, Plan 06, Plan 11 |
 | 13 | [`13-ui-color-and-shadcn-refinement.md`](13-ui-color-and-shadcn-refinement.md) | Colour ratio, lucide icon pass, shadcn/ui subset (button, input, label, badge, dropdown-menu, dialog), dark chrome revision | P1 | Implemented (1306 partial) | Plan 12 |
 | 14 | [`14-slate-blue-palette-migration.md`](14-slate-blue-palette-migration.md) | Replace framed-sheet palette with Cloud 60 / Cool Gray 30 / Analytics Blue 10, drop chrome tokens, retint charts, audit all plans | P1 | Implemented (1401–1406; 1407 skipped) | Plan 12, Plan 13 |
-| 15 | [`15-landing-page.md`](15-landing-page.md) | Public landing page at `/` (hero, product preview, 3 pillars, 3 steps, privacy FAQ, footer) on the PLAN-014 palette, session redirect | P1 | Planned | Plan 14 |
+| 15 | [`15-landing-page.md`](15-landing-page.md) | Public landing page at `/` (hero, product preview, 3 pillars, 3 steps, privacy FAQ, footer) on the PLAN-014 palette, session redirect | P1 | Implemented (1501–1506) | Plan 14 |
+| 16 | [`16-session-expiry.md`](16-session-expiry.md) | Absolute one-hour session cap (refresh rotation keeps family expiry), `session_expires_at` contract, client logout timer | P1 | Implemented (1601–1604; 1605 deploy) | Plan 03, Plan 15 |
 
 ---
 

@@ -1,8 +1,9 @@
 # PLAN-015 — Public Landing Page
 
-> **Status:** Planned (belum ada kode).
+> **Status:** Implemented (2026-12-02; TASK-1501..1506).
 > **Sumber kebutuhan:** PRD §16.2 (tabel rute) dan §16.4.1 (Landing Page); journey "Tiba → landing → CTA".
 > **Palet:** mengikuti PLAN-014 yang sudah diimplementasikan di `apps/web/src/index.css`.
+> **Keputusan 2026-12-02:** redirect sesi memakai satu `refreshSession()` di background (bukan nol request); pratinjau memakai screenshot Playwright dari stack lokal; sesi absolut 1 jam diatur PLAN-016; file dikelompokkan minimal (halaman + FAQ + PageMeta).
 
 ## 1. Overview
 
@@ -65,16 +66,17 @@ Aturan:
 |---|---|
 | Priority | P1 |
 | Complexity | Small |
-| Status | Planned |
+| Status | Done |
 | Dependencies | Plan 03 (auth), Plan 14 (palet) |
 
 **Steps:**
 1. Buat `apps/web/src/features/marketing/pages/LandingPage.tsx`.
 2. Ganti route `/` di `apps/web/src/App.tsx` dari `Navigate` menjadi `<LandingPage />`.
 3. Pengunjung yang sudah punya sesi diarahkan ke `/app`; jangan memanggil `RequireAuth` di halaman publik.
-4. Pastikan `/login`, `/register`, `/verify-otp` tetap dapat diakses dari landing.
+4. Deteksi sesi: render landing langsung, panggil `refreshSession()` di background; sukses → `navigate("/app")`, gagal → tetap landing. Batalkan redirect bila path sudah bukan `/`.
+5. Pastikan `/login`, `/register`, `/verify-otp` tetap dapat diakses dari landing.
 
-**Expected Files:** `apps/web/src/App.tsx`, `apps/web/src/features/marketing/pages/LandingPage.tsx`, `apps/web/src/features/marketing/components/*`.
+**Expected Files:** `apps/web/src/App.tsx`, `apps/web/src/features/marketing/pages/LandingPage.tsx`, `apps/web/src/features/marketing/components/Faq.tsx`, `apps/web/src/features/marketing/components/PageMeta.tsx`.
 
 **Acceptance:** buka `/` tanpa sesi → landing tampil; dengan sesi aktif → `/app`.
 
@@ -86,12 +88,12 @@ Aturan:
 |---|---|
 | Priority | P1 |
 | Complexity | Medium |
-| Status | Planned |
+| Status | Done |
 | Dependencies | TASK-1501 |
 
 **Steps:**
 1. Hero: value proposition satu kalimat + subkalimat, CTA **"Coba Gratis"** (`/register`, satu-satunya tombol biru terisi) dan tautan **"Masuk"** (`/login`).
-2. Pratinjau: tangkapan layar/GIF produk nyata (analisis chat + chart), bukan mock data palsu. Simpan aset di `apps/web/public/` dan beri `alt` deskriptif.
+2. Pratinjau: tangkapan layar produk nyata (analisis chat + chart), bukan mock data palsu. Diambil via Playwright dari stack lokal memakai sesi demo dan dataset yang benar-benar dihitung sistem; simpan di `apps/web/public/preview/` dan beri `alt` deskriptif.
 3. Pratinjau harus jujur: tidak boleh menampilkan angka, testimoni, atau logo pelanggan yang tidak punya sumber.
 
 **Expected Files:** `features/marketing/components/Hero.tsx`, `features/marketing/components/ProductPreview.tsx`, aset di `public/`.
@@ -106,7 +108,7 @@ Aturan:
 |---|---|
 | Priority | P1 |
 | Complexity | Small |
-| Status | Planned |
+| Status | Done |
 | Dependencies | TASK-1501 |
 
 **Steps:**
@@ -126,7 +128,7 @@ Aturan:
 |---|---|
 | Priority | P1 |
 | Complexity | Small |
-| Status | Planned |
+| Status | Done |
 | Dependencies | TASK-1503 |
 
 **Steps:**
@@ -146,7 +148,7 @@ Aturan:
 |---|---|
 | Priority | P2 |
 | Complexity | Small |
-| Status | Planned |
+| Status | Done |
 | Dependencies | TASK-1502, TASK-1504 |
 
 **Steps:**
@@ -167,7 +169,7 @@ Aturan:
 |---|---|
 | Priority | P1 |
 | Complexity | Small |
-| Status | Planned |
+| Status | Done |
 | Dependencies | TASK-1501..1505 |
 
 **Steps:**
@@ -186,7 +188,8 @@ Aturan:
 
 ## 5. Security & Privacy
 
-- Halaman statis: tidak ada panggilan API selain tautan auth, tidak ada cookie baru, tidak ada analytics pihak ketiga.
+- Halaman statis: tidak ada data dinamis atau analytics pihak ketiga. Satu-satunya panggilan jaringan adalah `POST /auth/refresh` untuk mendeteksi sesi aktif; kegagalannya tidak memblokir render landing.
+- Cookie tambahan `if_session` (non-HttpOnly, `Path=/`, berumur sama dengan sesi) hanya penanda agar pengunjung anonim tidak memanggil `/auth/refresh` dan tidak menghasilkan 401 di console. Cookie ini tidak berisi token atau data pengguna; server tetap otoritatif lewat `if_refresh` yang HttpOnly.
 - Jangan menaruh data pengguna, token, atau isi dataset pada aset pratinjau.
 - `GET /config/limits` tidak diperlukan di landing (hindari ketergantungan backend agar halaman tetap hidup saat API down).
 
@@ -207,15 +210,22 @@ Aturan:
 | Pratinjau berisi angka karangan | Klaim menyesatkan | Pakai hasil run nyata pada dataset contoh |
 | SEO lemah (SPA tanpa SSR) | Sulit ditemukan mesin pencari | Diterima untuk MVP; prerender/SSG dicatat sebagai OQ |
 | Satu tombol biru per layar dilanggar | Halaman terbaca biru | CTA "Masuk" sebagai tautan, bukan tombol terisi |
+| Pratinjau hasil crop menyembunyikan sebagian UI | Konteks produk berkurang | Crop hanya membuang sidebar; chart, jawaban, dan bukti tetap terlihat |
+
+### As-built (2026-12-02)
+
+- Screenshot diambil dari stack lokal memakai sesi demo dan dataset yang benar-benar dihitung sistem; workspace/dataset demo diganti nama agar netral. File: `apps/web/public/preview/analysis.png` (788×820 CSS px) dan `dashboard.png` (1204×820 CSS px).
+- Redirect sesi memakai satu `refreshSession()` di background hanya bila cookie penanda `if_session` ada.
+- Verifikasi browser: 390/768/1440 tanpa overflow, 0 console error, fokus keyboard terlihat, reduced-motion mematikan transisi.
 
 ## 8. Definition of Done
 
-- [ ] `/` menampilkan landing statis sesuai PRD §16.4.1 (hero, pratinjau, 3 pilar, 3 langkah, FAQ, footer).
-- [ ] CTA **Daftar/Masuk** berfungsi; sesi aktif diarahkan ke `/app`.
-- [ ] Warna hanya dari palet §2.1 + token §2.2; tidak ada `#64748B` di atas `#E2E8F0`.
-- [ ] Maksimal satu tombol biru terisi; tanpa shadow/gradient/glow.
-- [ ] 390/768/1440 bebas overflow; keyboard dan reduced-motion diperiksa.
-- [ ] `npm run typecheck`, `npm run build`, `npm test` hijau.
+- [x] `/` menampilkan landing statis sesuai PRD §16.4.1 (hero, pratinjau, 3 pilar, 3 langkah, FAQ, footer).
+- [x] CTA **Daftar/Masuk** berfungsi; sesi aktif diarahkan ke `/app`.
+- [x] Warna hanya dari palet §2.1 + token §2.2; tidak ada `#64748B` di atas `#E2E8F0`.
+- [x] Maksimal satu tombol biru terisi; tanpa shadow/gradient/glow.
+- [x] 390/768/1440 bebas overflow; keyboard dan reduced-motion diperiksa.
+- [x] `npm run typecheck`, `npm run build`, `npm test` hijau.
 
 ## 9. Out of Scope
 

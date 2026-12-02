@@ -13,6 +13,8 @@ export type SessionResponse = {
   user: AuthUser;
   access_token: string;
   expires_in: number;
+  /** Absolute session expiry (RFC3339), set by the server. */
+  session_expires_at: string;
 };
 
 export type ResendResponse = {

@@ -249,7 +249,7 @@ func (s *Service) VerifyOTP(ctx context.Context, challengeID, code string) (Sess
 	if err := s.ensureDefaultWorkspace(ctx, id); err != nil {
 		return Session{}, err
 	}
-	return s.issueSession(ctx, s.q, id, "")
+	return s.issueSession(ctx, s.q, id, "", time.Now().Add(token.RefreshTokenTTL))
 }
 
 // Refresh rotates a refresh token, detecting reuse and revoking the family.
@@ -286,7 +286,7 @@ func (s *Service) Refresh(ctx context.Context, raw string) (Session, error) {
 		if err := q.RevokeRefreshToken(ctx, row.ID); err != nil {
 			return err
 		}
-		sess, err := s.issueSession(ctx, q, userID, pgconv.UUIDString(row.FamilyID))
+		sess, err := s.issueSession(ctx, q, userID, pgconv.UUIDString(row.FamilyID), row.ExpiresAt.Time)
 		if err != nil {
 			return err
 		}
@@ -376,8 +376,15 @@ func (s *Service) deliverOTP(to, code string) {
 }
 
 // issueSession inserts a new refresh token (within familyID when rotating) and
-// signs an access token.
-func (s *Service) issueSession(ctx context.Context, q *dbgen.Queries, userID uuid.UUID, familyID string) (Session, error) {
+// signs an access token. expires is absolute: rotation inherits the family's
+// original expiry so the one-hour session cap cannot be extended.
+func (s *Service) issueSession(
+	ctx context.Context,
+	q *dbgen.Queries,
+	userID uuid.UUID,
+	familyID string,
+	expires time.Time,
+) (Session, error) {
 	if familyID == "" {
 		familyID = token.NewFamilyID()
 	}
@@ -389,7 +396,6 @@ func (s *Service) issueSession(ctx context.Context, q *dbgen.Queries, userID uui
 	if err != nil {
 		return Session{}, err
 	}
-	expires := time.Now().Add(token.RefreshTokenTTL)
 	if _, err := q.InsertRefreshToken(ctx, dbgen.InsertRefreshTokenParams{
 		UserID:    pgconv.UUID(userID),
 		TokenHash: rt.Hash,

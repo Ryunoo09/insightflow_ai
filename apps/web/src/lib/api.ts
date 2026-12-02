@@ -54,8 +54,8 @@ export function refreshSession(): Promise<boolean> {
         useAuthStore.getState().clear();
         return false;
       }
-      const data = (await res.json()) as { access_token: string };
-      useAuthStore.getState().setAccessToken(data.access_token);
+      const data = (await res.json()) as { access_token: string; session_expires_at: string };
+      useAuthStore.getState().setAccessToken(data.access_token, Date.parse(data.session_expires_at));
       return true;
     } catch {
       useAuthStore.getState().clear();

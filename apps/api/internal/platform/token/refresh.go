@@ -10,8 +10,10 @@ import (
 	"github.com/google/uuid"
 )
 
-// RefreshTokenTTL is the lifetime of a refresh token.
-const RefreshTokenTTL = 14 * 24 * time.Hour
+// RefreshTokenTTL is the absolute lifetime of a login session. Rotation keeps
+// the original expiry instead of extending it, so a user logs in again after
+// one hour regardless of activity.
+const RefreshTokenTTL = 1 * time.Hour
 
 // RefreshToken is an opaque token paired with the hash stored in PostgreSQL.
 type RefreshToken struct {

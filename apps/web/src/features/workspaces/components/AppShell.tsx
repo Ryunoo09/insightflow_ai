@@ -7,6 +7,7 @@ import { Button } from "../../../components/ui";
 import { cn } from "../../../lib/cn";
 import { authApi } from "../../auth/api";
 import { useAuthStore } from "../../auth/store";
+import { useSessionExpiry } from "../../auth/useSessionExpiry";
 import { WorkspaceSelector } from "./WorkspaceSelector";
 
 /** Authenticated layout: sidebar (scope + nav), topbar, and an inset white sheet holding the page. */
@@ -19,6 +20,7 @@ export function AppShell() {
   const activeId = match?.params.workspaceId ?? null;
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+  useSessionExpiry();
 
   useEffect(() => {
     if (!menuOpen) return;

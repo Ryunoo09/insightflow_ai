@@ -12,12 +12,13 @@ import { DatasetNewPage } from "./features/datasets/pages/DatasetNewPage";
 import { DatasetsPage } from "./features/datasets/pages/DatasetsPage";
 import { DashboardDetailPage } from "./features/dashboards/pages/DashboardDetailPage";
 import { DashboardsPage } from "./features/dashboards/pages/DashboardsPage";
+import { LandingPage } from "./features/marketing/pages/LandingPage";
 import { AppShell } from "./features/workspaces/components/AppShell";
 import { AppPage } from "./features/workspaces/pages/AppPage";
 import { OverviewPage } from "./features/workspaces/pages/OverviewPage";
 
 const router = createBrowserRouter([
-  { path: "/", element: <Navigate to="/app" replace /> },
+  { path: "/", element: <LandingPage /> },
   { path: "/login", element: <LoginPage /> },
   { path: "/register", element: <RegisterPage /> },
   { path: "/verify-otp", element: <VerifyOtpPage /> },

@@ -17,6 +17,7 @@ import (
 	"insightflow/api/internal/platform/cache"
 	"insightflow/api/internal/platform/dbgen"
 	"insightflow/api/internal/platform/pgconv"
+	"insightflow/api/internal/platform/token"
 )
 
 // googleIssuer is the OIDC issuer for Google accounts.
@@ -240,7 +241,7 @@ func (s *Service) CompleteGoogleLogin(ctx context.Context, identity GoogleIdenti
 	if err := s.ensureDefaultWorkspace(ctx, userID); err != nil {
 		return Session{}, err
 	}
-	return s.issueSession(ctx, s.q, userID, "")
+	return s.issueSession(ctx, s.q, userID, "", time.Now().Add(token.RefreshTokenTTL))
 }
 
 func linkGoogle(ctx context.Context, q *dbgen.Queries, userID uuid.UUID, subject string) error {

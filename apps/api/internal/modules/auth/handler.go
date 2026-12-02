@@ -18,6 +18,10 @@ const refreshCookieName = "if_refresh"
 // refreshCookiePath scopes the cookie to auth routes only.
 const refreshCookiePath = "/api/v1/auth"
 
+// sessionHintCookieName is a readable, non-secret flag the landing page uses to
+// avoid calling /auth/refresh (and logging a 401) for anonymous visitors.
+const sessionHintCookieName = "if_session"
+
 // loginRateLimit caps login attempts per IP+email (SEC 3.1).
 const (
 	loginRateLimit  = 5
@@ -113,8 +117,9 @@ func (h *Handler) VerifyOTP(c *gin.Context) {
 			"full_name":      session.User.FullName,
 			"email_verified": session.User.EmailVerified,
 		},
-		"access_token": session.AccessToken,
-		"expires_in":   session.ExpiresIn,
+		"access_token":       session.AccessToken,
+		"expires_in":         session.ExpiresIn,
+		"session_expires_at": session.RefreshExpires.UTC().Format(time.RFC3339),
 	})
 }
 
@@ -152,8 +157,9 @@ func (h *Handler) Refresh(c *gin.Context) {
 	}
 	h.setRefreshCookie(c, session.RefreshToken, session.RefreshExpires)
 	c.JSON(http.StatusOK, gin.H{
-		"access_token": session.AccessToken,
-		"expires_in":   session.ExpiresIn,
+		"access_token":       session.AccessToken,
+		"expires_in":         session.ExpiresIn,
+		"session_expires_at": session.RefreshExpires.UTC().Format(time.RFC3339),
 	})
 }
 
@@ -192,12 +198,15 @@ func (h *Handler) Me(c *gin.Context) {
 
 func (h *Handler) setRefreshCookie(c *gin.Context, raw string, expires time.Time) {
 	c.SetSameSite(http.SameSiteStrictMode)
-	c.SetCookie(refreshCookieName, raw, int(time.Until(expires).Seconds()), refreshCookiePath, "", h.cfg.CookieSecure(), true)
+	maxAge := int(time.Until(expires).Seconds())
+	c.SetCookie(refreshCookieName, raw, maxAge, refreshCookiePath, "", h.cfg.CookieSecure(), true)
+	c.SetCookie(sessionHintCookieName, "1", maxAge, "/", "", h.cfg.CookieSecure(), false)
 }
 
 func (h *Handler) clearRefreshCookie(c *gin.Context) {
 	c.SetSameSite(http.SameSiteStrictMode)
 	c.SetCookie(refreshCookieName, "", -1, refreshCookiePath, "", h.cfg.CookieSecure(), true)
+	c.SetCookie(sessionHintCookieName, "", -1, "/", "", h.cfg.CookieSecure(), false)
 }
 
 func otpRequiredBody(ch OTPChallenge) gin.H {

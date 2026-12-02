@@ -140,3 +140,13 @@
   --ag-font-family: var(--font);
   --ag-font-size: 13px;
 }
+
+/* PLAN-015: motion is decorative; honour the OS preference. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

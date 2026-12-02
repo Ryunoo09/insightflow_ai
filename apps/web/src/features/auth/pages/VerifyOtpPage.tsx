@@ -43,7 +43,7 @@ export function VerifyOtpPage() {
     setError(null);
     try {
       const session = await authApi.verifyOtp(ch.challenge_id, code);
-      setSession(session.access_token, session.user);
+      setSession(session.access_token, session.user, Date.parse(session.session_expires_at));
       navigate("/app", { replace: true });
     } catch (err) {
       setCode("");
